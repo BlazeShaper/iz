@@ -12,7 +12,10 @@ Okuduğun kitabı, izlediğin filmi unutma. İz, tükettiğin her içeriği ve o
 - Başka uygulamadan Paylaş → İz'de ara
 - İçerik başına tarihli birden çok söz
 - JSON yedekle / geri yükle
-- İnternet izni yok, veriler yalnız telefonda
+- Aynı adı farklı türlerde ayrı kaydetme (örneğin Dune kitabı ve filmi)
+- Telefonda saklanan kapaklar, listede, detayda ve geniş widget’ta gösterilir. JSON yedeğine eklenmez.
+- ISBN ile Open Library’den kitap adı, yazar bilgisi ve kapak getirme
+- İnternet yalnız ISBN ile 'Getir'e basınca Open Library'ye ISBN göndermek için kullanılır; kayıtlar ve sözler yalnız telefonda kalır
 
 ## Derleme
 Gradle kullanılmaz. Gerekenler: JDK 17+, Android SDK (platform android-36, build-tools 36.0.0), Python 3.

@@ -20,7 +20,8 @@ import java.util.List;
 
 public final class Veritabani extends SQLiteOpenHelper {
     static final String[] TURLER = {"Kitap", "Film", "Dizi", "Oyun", "Podcast", "Diğer"};
-    private static final String ALANLAR = "SELECT i.id,ad,tur,tarih,puan,olusturma,son_gosterim,";
+    private static final String ALANLAR = "SELECT i.id,ad,tur,tarih,puan,olusturma,son_gosterim,isbn,kapak,";
+    private final Context uygulama;
     private static final String SEC = ALANLAR
             + "(SELECT metin FROM soz WHERE icerik_id=i.id ORDER BY id LIMIT 1) FROM icerik i ";
     private static final String AD_SIRASI = " ORDER BY CASE WHEN ad_norm=? THEN 0 "
@@ -28,18 +29,29 @@ public final class Veritabani extends SQLiteOpenHelper {
             + " tarih DESC,i.id DESC";
 
     public Veritabani(Context ctx) {
-        super(ctx.getApplicationContext(), "iz.db", null, 1);
+        super(ctx.getApplicationContext(), "iz.db", null, 2);
+        uygulama = ctx.getApplicationContext();
     }
 
     @Override public void onConfigure(SQLiteDatabase db) {
+        // SQLiteOpenHelper, onUpgrade'i transaction içinde çağırır. CASCADE'i önceden durdur.
+        db.setForeignKeyConstraintsEnabled(db.getVersion() != 1);
+    }
+
+    @Override public void onOpen(SQLiteDatabase db) {
         db.setForeignKeyConstraintsEnabled(true);
     }
 
-    @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE icerik (id INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "ad TEXT NOT NULL, ad_norm TEXT NOT NULL UNIQUE, tur TEXT NOT NULL,"
+    private static void icerikTablosu(SQLiteDatabase db, String tablo) {
+        db.execSQL("CREATE TABLE " + tablo + " (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "ad TEXT NOT NULL, ad_norm TEXT NOT NULL, tur TEXT NOT NULL,"
                 + "tarih TEXT NOT NULL, puan INTEGER NOT NULL CHECK(puan BETWEEN 0 AND 5),"
-                + "olusturma INTEGER NOT NULL, son_gosterim INTEGER NOT NULL DEFAULT 0)");
+                + "olusturma INTEGER NOT NULL, son_gosterim INTEGER NOT NULL DEFAULT 0,"
+                + "isbn TEXT, kapak TEXT, UNIQUE(ad_norm, tur))");
+    }
+
+    @Override public void onCreate(SQLiteDatabase db) {
+        icerikTablosu(db, "icerik");
         db.execSQL("CREATE TABLE soz (id INTEGER PRIMARY KEY AUTOINCREMENT,"
                 + "icerik_id INTEGER NOT NULL REFERENCES icerik(id) ON DELETE CASCADE,"
                 + "metin TEXT NOT NULL, metin_norm TEXT NOT NULL, tarih TEXT NOT NULL)");
@@ -47,7 +59,22 @@ public final class Veritabani extends SQLiteOpenHelper {
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int eski, int yeni) {
-        throw new IllegalStateException("Desteklenmeyen veritabanı sürümü");
+        if (eski != 1 || yeni != 2) {
+            throw new IllegalStateException("Desteklenmeyen veritabanı sürümü");
+        }
+        icerikTablosu(db, "icerik_yeni");
+        String alanlar = "id,ad,ad_norm,tur,tarih,puan,olusturma,son_gosterim";
+        db.execSQL("INSERT INTO icerik_yeni (" + alanlar + ",isbn,kapak) SELECT "
+                + alanlar + ",NULL,NULL FROM icerik");
+        // Silinmiş en büyük kimliği de yeniden kullanma.
+        db.execSQL("UPDATE sqlite_sequence SET seq=(SELECT seq FROM sqlite_sequence WHERE name='icerik') "
+                + "WHERE name='icerik_yeni' AND EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='icerik')");
+        db.execSQL("DROP TABLE icerik");
+        db.execSQL("ALTER TABLE icerik_yeni RENAME TO icerik");
+        db.execSQL("CREATE INDEX IF NOT EXISTS soz_icerik ON soz(icerik_id)");
+        try (Cursor c = db.rawQuery("PRAGMA foreign_key_check", null)) {
+            if (c.moveToFirst()) throw new IllegalStateException("Söz bağlantısı korunamadı");
+        }
     }
 
     private static String tarih(String deger) {
@@ -72,23 +99,41 @@ public final class Veritabani extends SQLiteOpenHelper {
     }
 
     public long icerikEkle(String ad, String tur, String tarih, int puan) {
-        ContentValues v = degerler(ad, tur, tarih, puan);
+        return icerikEkle(degerler(ad, tur, tarih, puan));
+    }
+
+    private long icerikEkle(ContentValues v) {
         v.put("olusturma", System.currentTimeMillis());
         return getWritableDatabase().insertOrThrow("icerik", null, v);
     }
 
     public void icerikGuncelle(long id, String ad, String tur, String tarih, int puan) {
-        if (getWritableDatabase().update("icerik", degerler(ad, tur, tarih, puan),
-                "id=?", arg(id)) != 1) throw new IllegalArgumentException("Kayıt bulunamadı");
+        icerikGuncelle(id, degerler(ad, tur, tarih, puan));
+    }
+
+    private void icerikGuncelle(long id, ContentValues v) {
+        if (getWritableDatabase().update("icerik", v, "id=?", arg(id)) != 1) {
+            throw new IllegalArgumentException("Kayıt bulunamadı");
+        }
     }
 
     // Düzenleme veya ekleme ile beraber yazılan söz de aynı işlemde kaydedilir.
     long kaydet(long id, String ad, String tur, String tarih, int puan, String soz) {
+        return kaydet(id, degerler(ad, tur, tarih, puan), soz);
+    }
+
+    long kaydet(long id, String ad, String tur, String tarih, int puan, String soz, String isbn) {
+        ContentValues v = degerler(ad, tur, tarih, puan);
+        v.put("isbn", isbn);
+        return kaydet(id, v, soz);
+    }
+
+    private long kaydet(long id, ContentValues v, String soz) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            if (id < 0) id = icerikEkle(ad, tur, tarih, puan);
-            else icerikGuncelle(id, ad, tur, tarih, puan);
+            if (id < 0) id = icerikEkle(v);
+            else icerikGuncelle(id, v);
             if (!soz.trim().isEmpty()) sozEkle(id, soz);
             db.setTransactionSuccessful();
             return id;
@@ -98,7 +143,17 @@ public final class Veritabani extends SQLiteOpenHelper {
     }
 
     public void icerikSil(long id) {
-        getWritableDatabase().delete("icerik", "id=?", arg(id));
+        if (getWritableDatabase().delete("icerik", "id=?", arg(id)) == 1) {
+            Kapak.sil(uygulama, Kapak.dosyaAdi(id));
+        }
+    }
+
+    boolean kapakAta(long id) {
+        ContentValues v = new ContentValues();
+        v.put("kapak", Kapak.dosyaAdi(id));
+        if (getWritableDatabase().update("icerik", v, "id=?", arg(id)) == 1) return true;
+        Kapak.sil(uygulama, Kapak.dosyaAdi(id));
+        return false;
     }
 
     private static String[] arg(long id) {
@@ -107,7 +162,7 @@ public final class Veritabani extends SQLiteOpenHelper {
 
     private static Icerik oku(Cursor c) {
         return new Icerik(c.getLong(0), c.getString(1), c.getString(2), c.getString(3),
-                c.getInt(4), c.getLong(5), c.getLong(6), c.getString(7));
+                c.getInt(4), c.getLong(5), c.getLong(6), c.getString(9), c.getString(7), c.getString(8));
     }
 
     private Icerik bul(String kosul, String[] args) {
@@ -118,6 +173,11 @@ public final class Veritabani extends SQLiteOpenHelper {
 
     public Icerik adaGoreBul(String ad) {
         return bul("ad_norm=?", new String[]{Metin.normalize(ad)});
+    }
+
+    public List<Icerik> adaGoreBulHepsi(String ad) {
+        return listele(SEC + "WHERE ad_norm=? ORDER BY tarih DESC,i.id DESC",
+                new String[]{Metin.normalize(ad)});
     }
 
     public Icerik icerik(long id) {
@@ -136,9 +196,8 @@ public final class Veritabani extends SQLiteOpenHelper {
     }
 
     List<Icerik> benzerAdlar(String norm, long haricId) {
-        // Tam eşleşme için üç öneriye ek olarak bir yer ayır.
-        return listele(SEC + "WHERE i.id<>? AND instr(ad_norm,?)>0" + AD_SIRASI + " LIMIT 4",
-                new String[]{Long.toString(haricId), norm, norm, norm, norm});
+        return listele(SEC + "WHERE i.id<>? AND ad_norm<>? AND instr(ad_norm,?)>0"
+                + AD_SIRASI + " LIMIT 3", new String[]{Long.toString(haricId), norm, norm, norm, norm, norm});
     }
 
     private List<Icerik> listele(String sql, String[] args) {
@@ -209,7 +268,8 @@ public final class Veritabani extends SQLiteOpenHelper {
             }
             kayitlar.put(new JSONObject().put("ad", i.ad()).put("tur", i.tur())
                     .put("tarih", i.tarih()).put("puan", i.puan()).put("olusturma", i.olusturma())
-                    .put("son_gosterim", i.sonGosterim()).put("sozler", sozler));
+                    .put("son_gosterim", i.sonGosterim()).put("sozler", sozler)
+                    .put("isbn", i.isbn() == null ? JSONObject.NULL : i.isbn()));
         }
         return new JSONObject().put("surum", 1).put("icerikler", kayitlar);
     }
@@ -237,12 +297,20 @@ public final class Veritabani extends SQLiteOpenHelper {
             for (int n = 0; n < kayitlar.length(); n++) {
                 JSONObject o = kayitlar.getJSONObject(n);
                 String ad = yazi(o, "ad");
-                ContentValues v = degerler(ad, yazi(o, "tur"), yazi(o, "tarih"),
+                String tur = yazi(o, "tur");
+                ContentValues v = degerler(ad, tur, yazi(o, "tarih"),
                         Math.toIntExact(sayi(o, "puan")));
                 v.put("olusturma", sayi(o, "olusturma"));
                 v.put("son_gosterim", sayi(o, "son_gosterim"));
-                Icerik mevcut = adaGoreBul(ad);
+                String isbn = o.isNull("isbn") ? null : yazi(o, "isbn");
+                v.put("isbn", isbn);
+                Icerik mevcut = bul("ad_norm=? AND tur=?", new String[]{Metin.normalize(ad), tur});
                 long id = mevcut == null ? db.insertOrThrow("icerik", null, v) : mevcut.id();
+                if (mevcut != null && mevcut.isbn() == null && isbn != null) {
+                    ContentValues ek = new ContentValues();
+                    ek.put("isbn", isbn);
+                    db.update("icerik", ek, "id=?", arg(id));
+                }
                 JSONArray sozler = o.getJSONArray("sozler");
                 for (int j = 0; j < sozler.length(); j++) {
                     JSONObject s = sozler.getJSONObject(j);

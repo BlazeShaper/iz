@@ -1,12 +1,15 @@
 package com.blazeshaper.iz;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -18,6 +21,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -26,9 +30,11 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.concurrent.Callable;
+import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 abstract class Arayuz extends Activity {
+    private static final int KAPAK_SEC = 20;
     static final int TAM = ViewGroup.LayoutParams.MATCH_PARENT;
     static final int SAR = ViewGroup.LayoutParams.WRAP_CONTENT;
     int ZEMIN, KART, AMBER, METIN, IKINCIL, KIRMIZI;
@@ -177,6 +183,38 @@ abstract class Arayuz extends Activity {
         startActivity(new Intent(this, DetayEkrani.class).putExtra("id", id));
     }
 
+    void kapakSec() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), KAPAK_SEC);
+        } catch (ActivityNotFoundException e) {
+            mesaj("Dosya seçici bulunamadı.");
+        }
+    }
+
+    @Override protected void onActivityResult(int kod, int sonuc, Intent veri) {
+        super.onActivityResult(kod, sonuc, veri);
+        if (kod == KAPAK_SEC && sonuc == RESULT_OK && veri != null && veri.getData() != null) {
+            kapakSecildi(veri.getData());
+        }
+    }
+
+    void kapakSecildi(Uri kaynak) {}
+
+    ImageView kapakGorunumu() {
+        ImageView gorunum = new ImageView(this);
+        gorunum.setContentDescription("Kapak");
+        gorunum.setVisibility(View.GONE);
+        gorunum.setAdjustViewBounds(true);
+        gorunum.setMaxHeight(dp(160));
+        return gorunum;
+    }
+
+    void kapakGoster(ImageView gorunum, Bitmap resim) {
+        gorunum.setImageBitmap(resim);
+        gorunum.setVisibility(resim == null ? View.GONE : View.VISIBLE);
+    }
+
     void mesaj(String metin) {
         Toast.makeText(this, metin, Toast.LENGTH_LONG).show();
     }
@@ -192,7 +230,11 @@ abstract class Arayuz extends Activity {
     }
 
     <T> void calistir(Callable<T> is, Consumer<T> bitir, Runnable hata) {
-        IzUygulama.ISLER.execute(() -> {
+        calistir(IzUygulama.ISLER, is, bitir, hata);
+    }
+
+    <T> void calistir(Executor isci, Callable<T> is, Consumer<T> bitir, Runnable hata) {
+        isci.execute(() -> {
             try {
                 T sonuc = is.call();
                 ekranda(() -> bitir.accept(sonuc));

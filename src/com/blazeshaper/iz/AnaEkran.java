@@ -18,6 +18,7 @@ import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupMenu;
@@ -190,20 +191,40 @@ public final class AnaEkran extends Arayuz {
             LinearLayout kart = (LinearLayout) onceki;
             if (kart == null) {
                 kart = kart();
+                kart.setOrientation(LinearLayout.HORIZONTAL);
+                ImageView kapak = kapakGorunumu();
+                kapak.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                LinearLayout.LayoutParams boyut = new LinearLayout.LayoutParams(dp(56), dp(84));
+                boyut.setMarginEnd(dp(12));
+                kart.addView(kapak, boyut);
+                LinearLayout metinler = kutu(true);
+                kart.addView(metinler, new LinearLayout.LayoutParams(0, SAR, 1));
                 TextView ad = baslik("");
                 ad.setTextSize(18);
-                kart.addView(ad, TAM, SAR);
-                kart.addView(metin("", 14, IKINCIL), aralik(4));
+                metinler.addView(ad, TAM, SAR);
+                metinler.addView(metin("", 14, IKINCIL), aralik(4));
                 LinearLayout soz = alinti("");
                 TextView yazi = (TextView) soz.getChildAt(1);
                 yazi.setMaxLines(2);
                 yazi.setEllipsize(TextUtils.TruncateAt.END);
-                kart.addView(soz, aralik(12));
+                metinler.addView(soz, aralik(12));
             }
             Icerik i = getItem(sira);
-            ((TextView) kart.getChildAt(0)).setText(i.ad());
-            ((TextView) kart.getChildAt(1)).setText(turTarih(i));
-            LinearLayout soz = (LinearLayout) kart.getChildAt(2);
+            ImageView kapak = (ImageView) kart.getChildAt(0);
+            if (kapak.getTag() != i) {
+                kapak.setTag(i);
+                kapakGoster(kapak, null);
+                if (i.kapak() != null) {
+                    int boy = dp(84);
+                    calistir(() -> Kapak.oku(AnaEkran.this, i.kapak(), boy), resim -> {
+                        if (kapak.getTag() == i) kapakGoster(kapak, resim);
+                    }, "Kapak okunamadı.");
+                }
+            }
+            LinearLayout metinler = (LinearLayout) kart.getChildAt(1);
+            ((TextView) metinler.getChildAt(0)).setText(i.ad());
+            ((TextView) metinler.getChildAt(1)).setText(bilgi(i));
+            LinearLayout soz = (LinearLayout) metinler.getChildAt(2);
             soz.setVisibility(i.ilkSoz() == null ? View.GONE : View.VISIBLE);
             ((TextView) soz.getChildAt(1)).setText(i.ilkSoz());
             return kart;

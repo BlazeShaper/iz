@@ -11,6 +11,15 @@ public final class CekirdekTest {
     }
 
     public static void main(String[] args) {
+        esit("9780140449136", Isbn.temizle("978-0-14-044913-6"));
+        esit("080442957X", Isbn.temizle("0 8044-2957-x "));
+        esit(true, Isbn.gecerli("9780140449136"));
+        esit(false, Isbn.gecerli("9780140449137"));
+        esit(true, Isbn.gecerli("0140449132"));
+        esit(false, Isbn.gecerli("014044913X"));
+        esit(true, Isbn.gecerli("080442957X"));
+        esit(false, Isbn.gecerli(""));
+
         esit("", Metin.normalize(null));
         esit("suc ve ceza", Metin.normalize("  Suç ve CEZA! "));
         esit("kitabi", Metin.normalize("KİTABI"));

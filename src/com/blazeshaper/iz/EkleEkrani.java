@@ -1,24 +1,38 @@
 package com.blazeshaper.iz;
 
 import android.app.DatePickerDialog;
+import android.database.sqlite.SQLiteConstraintException;
+import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RatingBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import com.blazeshaper.iz.cekirdek.Isbn;
 import com.blazeshaper.iz.cekirdek.Metin;
 
+import java.io.FileNotFoundException;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.List;
 
 public final class EkleEkrani extends Arayuz {
+    private record Eslesmeler(List<Icerik> ayni, List<Icerik> benzer) {}
+    private record Kitap(String ad, String yazar, Bitmap kapak) {}
+    private record Taslak(Bitmap resim, boolean isbnKapagi) {}
+    private enum KayitSonucu { TAMAM, MUKERRER, KAPAK_HATASI }
+
     private long id;
     private EditText ad, soz;
     private Spinner tur;
@@ -29,6 +43,15 @@ public final class EkleEkrani extends Arayuz {
     private LinearLayout benzerler, ayrintilar;
     private Button ayrintiDugmesi;
     private int istek;
+    private boolean mukerrer;
+    private LinearLayout isbnSatiri;
+    private EditText isbn;
+    private Button getir;
+    private TextView bulunan, yazar;
+    private ImageView onizleme;
+    private String mevcutKapak;
+    private Taslak taslak;
+    private int sorguSirasi;
 
     @Override protected void onCreate(Bundle durum) {
         super.onCreate(durum);
@@ -57,6 +80,14 @@ public final class EkleEkrani extends Arayuz {
 
         ad = alan("İçeriğin adı", false);
         icerik.addView(ad, aralik(12));
+        bulunan = metin("", 15, AMBER);
+        bulunan.setVisibility(View.GONE);
+        bulunan.setMinHeight(dp(48));
+        bulunan.setGravity(Gravity.CENTER_VERTICAL);
+        icerik.addView(bulunan, aralik(4));
+        yazar = metin("", 14, IKINCIL);
+        yazar.setVisibility(View.GONE);
+        icerik.addView(yazar, aralik(4));
         uyari = metin("", 15, KIRMIZI);
         uyari.setMinHeight(dp(48));
         uyari.setVisibility(View.GONE);
@@ -80,6 +111,19 @@ public final class EkleEkrani extends Arayuz {
         icerik.addView(ayrintiDugmesi, aralik(12));
         icerik.addView(ayrintilar, TAM, SAR);
         ayrintiGoster(durum != null && durum.getBoolean("ayrintilar"));
+        isbnSatiri = kutu(false);
+        isbn = alan("ISBN", false);
+        // Sayı klavyesini aç, yapıştırılan ISBN-10'un sonundaki X'i koru.
+        isbn.setRawInputType(InputType.TYPE_CLASS_NUMBER);
+        isbnSatiri.addView(isbn, new LinearLayout.LayoutParams(0, SAR, 1));
+        getir = dugme("Getir", false, v -> getir());
+        isbnSatiri.addView(getir);
+        ayrintilar.addView(isbnSatiri, aralik(6));
+        LinearLayout kapakSatiri = kutu(false);
+        onizleme = kapakGorunumu();
+        kapakSatiri.addView(onizleme, dp(56), dp(84));
+        kapakSatiri.addView(dugme("Kapak seç", false, v -> kapakSec()));
+        ayrintilar.addView(kapakSatiri, aralik(6));
         gun = i == null ? LocalDate.now() : LocalDate.parse(i.tarih());
         tarihSec = dugme("", false, v -> tarihSec());
         tarihSec.setBackground(zemin(ZEMIN, 16));
@@ -102,20 +146,38 @@ public final class EkleEkrani extends Arayuz {
         islemler.addView(kaydet, new LinearLayout.LayoutParams(0, SAR, 1));
         pencere.addView(islemler, aralik(12));
 
-        izle(ad, this::kontrol);
         if (durum != null) {
             ad.setText(durum.getString("ad"));
             tur.setSelection(durum.getInt("tur"));
             gun = LocalDate.parse(durum.getString("gun"));
             puan.setRating(durum.getFloat("puan"));
             soz.setText(durum.getString("soz"));
+            isbn.setText(durum.getString("isbn"));
+            mevcutKapak = durum.getString("kapak");
+            taslak = (Taslak) getLastNonConfigurationInstance();
+            kitapBilgisi(durum.getString("bulunan"), durum.getString("yazar"));
         } else if (i != null) {
             ad.setText(i.ad());
             tur.setSelection(Arrays.asList(Veritabani.TURLER).indexOf(i.tur()));
             puan.setRating(i.puan());
+            isbn.setText(i.isbn());
+            mevcutKapak = i.kapak();
         } else if (getIntent().hasExtra("ad")) {
             ad.setText(getIntent().getStringExtra("ad"));
         }
+        izle(ad, s -> {
+            if (ad.getError() != null && !Metin.normalize(s).isEmpty()) ad.setError(null);
+            kontrol(s);
+        });
+        izle(isbn, s -> sonucuTemizle());
+        tur.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View v, int sira, long satir) {
+                turDegisti();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        isbnSatiri.setVisibility(kitapMi() ? View.VISIBLE : View.GONE);
+        onizle();
         tarihYaz();
         ad.setSelection(ad.length());
         setContentView(pencere);
@@ -131,6 +193,126 @@ public final class EkleEkrani extends Arayuz {
         durum.putFloat("puan", puan.getRating());
         durum.putBoolean("ayrintilar", ayrintilar.getVisibility() == View.VISIBLE);
         durum.putString("soz", soz.getText().toString());
+        durum.putString("isbn", isbn.getText().toString());
+        durum.putString("kapak", mevcutKapak);
+        durum.putString("bulunan", (String) bulunan.getTag());
+        if (yazar.getVisibility() == View.VISIBLE) durum.putString("yazar", yazar.getText().toString());
+    }
+
+    @Override public Object onRetainNonConfigurationInstance() {
+        // Bitmap'i Bundle'a koymadan ekran dönüşünde koru.
+        return taslak;
+    }
+
+    private boolean kitapMi() {
+        return "Kitap".equals(tur.getSelectedItem());
+    }
+
+    private void turDegisti() {
+        isbnSatiri.setVisibility(kitapMi() ? View.VISIBLE : View.GONE);
+        if (!kitapMi()) sonucuTemizle();
+        kontrol(ad.getText().toString());
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (ad != null) turDegisti();
+    }
+
+    private void onizle() {
+        kapakGoster(onizleme, taslak == null ? null : taslak.resim());
+        if (taslak == null && mevcutKapak != null) {
+            calistir(() -> Kapak.oku(this, mevcutKapak, 252), resim -> {
+                if (taslak == null) kapakGoster(onizleme, resim);
+            }, "Kapak okunamadı.");
+        }
+    }
+
+    @Override void kapakSecildi(Uri kaynak) {
+        ++sorguSirasi;
+        kaydet.setEnabled(false);
+        getir.setEnabled(false);
+        calistir(() -> Kapak.hazirla(this, kaynak), resim -> {
+            kaydet.setEnabled(true);
+            getir.setEnabled(true);
+            if (resim == null) {
+                mesaj("Kapak okunamadı.");
+                return;
+            }
+            taslak = new Taslak(resim, false);
+            onizle();
+        }, () -> {
+            kaydet.setEnabled(true);
+            getir.setEnabled(true);
+            mesaj("Kapak okunamadı.");
+        });
+    }
+
+    private void sonucuTemizle() {
+        ++sorguSirasi;
+        getir.setEnabled(true);
+        kitapBilgisi(null, null);
+        if (taslak != null && taslak.isbnKapagi()) {
+            taslak = null;
+            onizle();
+        }
+    }
+
+    private void kitapBilgisi(String onerilen, String yazarAdi) {
+        bulunan.setTag(onerilen);
+        bulunan.setVisibility(onerilen == null ? View.GONE : View.VISIBLE);
+        if (onerilen != null) {
+            bulunan.setText("Bulunan: " + onerilen + " — kullan");
+            bulunan.setOnClickListener(v -> {
+                ad.setText(onerilen);
+                ad.setSelection(ad.length());
+                bulunan.setTag(null);
+                bulunan.setVisibility(View.GONE);
+            });
+        }
+        yazar.setText(yazarAdi);
+        yazar.setVisibility(yazarAdi == null ? View.GONE : View.VISIBLE);
+    }
+
+    private void getir() {
+        String kod = Isbn.temizle(isbn.getText().toString());
+        if (!Isbn.gecerli(kod)) {
+            isbn.setError("ISBN geçersiz");
+            isbn.requestFocus();
+            return;
+        }
+        isbn.setText(kod);
+        int sira = ++sorguSirasi;
+        getir.setEnabled(false);
+        calistir(IzUygulama.AG, () -> {
+            try {
+                IsbnSorgu.Sonuc sonuc = IsbnSorgu.getir(kod);
+                return new Kitap(sonuc.ad(), sonuc.yazar(), Kapak.hazirla(sonuc.kapakJpeg()));
+            } catch (FileNotFoundException e) {
+                return null;
+            }
+        }, kitap -> {
+            if (sira != sorguSirasi) return;
+            getir.setEnabled(true);
+            if (kitap == null) {
+                mesaj("Bu ISBN bulunamadı, adı elle yazabilirsin.");
+                return;
+            }
+            boolean bos = ad.getText().toString().trim().isEmpty();
+            if (bos) {
+                ad.setText(kitap.ad());
+                ad.setSelection(ad.length());
+            }
+            kitapBilgisi(bos ? null : kitap.ad(), kitap.yazar());
+            if (kitap.kapak() != null) {
+                taslak = new Taslak(kitap.kapak(), true);
+                onizle();
+            }
+        }, () -> {
+            if (sira != sorguSirasi) return;
+            getir.setEnabled(true);
+            mesaj("Bağlantı kurulamadı.");
+        });
     }
 
     private void ayrintiGoster(boolean acik) {
@@ -151,25 +333,32 @@ public final class EkleEkrani extends Arayuz {
 
     private void kontrol(String isim) {
         int sira = ++istek;
+        mukerrer = false;
         uyari.setVisibility(View.GONE);
         benzerler.removeAllViews();
         String norm = Metin.normalize(isim);
         if (norm.isEmpty()) return;
-        calistir(() -> db.benzerAdlar(norm, id), sonuc -> {
+        String tip = (String) tur.getSelectedItem();
+        calistir(() -> new Eslesmeler(db.adaGoreBulHepsi(isim), db.benzerAdlar(norm, id)), sonuc -> {
             if (istek != sira) return;
-            for (Icerik mevcut : sonuc) {
-                if (Metin.normalize(mevcut.ad()).equals(norm)) {
-                    uyari.setText("Bunu zaten kaydetmişsin (" + tarih(mevcut.tarih())
-                            + ") — sözünü görmek için dokun");
-                    uyari.setVisibility(View.VISIBLE);
-                    uyari.setOnClickListener(v -> detay(mevcut.id()));
-                } else if (benzerler.getChildCount() < 3) {
-                    TextView benzer = metin(mevcut.ad() + " · " + tarih(mevcut.tarih()), 15, AMBER);
-                    benzer.setMinHeight(dp(48));
-                    benzer.setGravity(Gravity.CENTER_VERTICAL);
-                    benzer.setOnClickListener(v -> detay(mevcut.id()));
-                    benzerler.addView(benzer, TAM, SAR);
-                }
+            for (Icerik mevcut : sonuc.ayni()) {
+                if (mevcut.id() == id) continue;
+                // En yeni eşleşmeyi yalnız aynı türden bir kayıt bulunca değiştir.
+                if (uyari.getVisibility() == View.VISIBLE && !mevcut.tur().equals(tip)) continue;
+                mukerrer = mevcut.tur().equals(tip);
+                uyari.setTextColor(mukerrer ? KIRMIZI : AMBER);
+                uyari.setText(mukerrer ? "Bunu zaten kaydetmişsin"
+                        : "Aynı adla " + mevcut.tur() + " kaydın var (" + tarih(mevcut.tarih()) + ")");
+                uyari.setVisibility(View.VISIBLE);
+                uyari.setOnClickListener(v -> detay(mevcut.id()));
+                if (mukerrer) break;
+            }
+            for (Icerik mevcut : sonuc.benzer()) {
+                TextView benzer = metin(mevcut.ad() + " · " + turTarih(mevcut), 15, AMBER);
+                benzer.setMinHeight(dp(48));
+                benzer.setGravity(Gravity.CENTER_VERTICAL);
+                benzer.setOnClickListener(v -> detay(mevcut.id()));
+                benzerler.addView(benzer, TAM, SAR);
             }
         }, "Kayıt kontrol edilemedi.");
     }
@@ -181,22 +370,52 @@ public final class EkleEkrani extends Arayuz {
             ad.requestFocus();
             return;
         }
-        if (uyari.getVisibility() == View.VISIBLE) {
-            uyari.performClick();
+        if (mukerrer) {
+            mesaj("Bunu zaten kaydetmişsin");
             return;
         }
         String tip = (String) tur.getSelectedItem();
+        String kod = kitapMi() ? Isbn.temizle(isbn.getText().toString()) : "";
+        if (!kod.isEmpty() && !Isbn.gecerli(kod)) {
+            ayrintiGoster(true);
+            isbn.setError("ISBN geçersiz");
+            isbn.requestFocus();
+            return;
+        }
+        Bitmap kapak = taslak == null ? null : taslak.resim();
         String tarih = gun.toString();
         int yildiz = Math.round(puan.getRating());
         String yazi = soz.getText().toString();
         kaydet.setEnabled(false);
         calistir(() -> {
-            long kayit = db.kaydet(id, isim, tip, tarih, yildiz, yazi);
+            long kayit;
+            try {
+                kayit = db.kaydet(id, isim, tip, tarih, yildiz, yazi, kod.isEmpty() ? null : kod);
+            } catch (SQLiteConstraintException e) {
+                return KayitSonucu.MUKERRER;
+            }
+            boolean tamam = true;
+            if (kapak != null) {
+                try {
+                    tamam = Kapak.kaydetBitmap(this, kayit, kapak) && db.kapakAta(kayit);
+                } catch (android.database.sqlite.SQLiteException e) {
+                    tamam = false;
+                }
+            }
             widgetYenile();
-            return kayit;
-        }, kayit -> finish(), () -> {
+            return tamam ? KayitSonucu.TAMAM : KayitSonucu.KAPAK_HATASI;
+        }, sonuc -> {
+            if (sonuc == KayitSonucu.MUKERRER) {
+                mesaj("Bunu zaten kaydetmişsin");
+                kaydet.setEnabled(true);
+                kontrol(ad.getText().toString());
+                return;
+            }
+            if (sonuc == KayitSonucu.KAPAK_HATASI) mesaj("İçerik kaydedildi, kapak kaydedilemedi.");
+            finish();
+        }, () -> {
             kaydet.setEnabled(true);
-            kontrol(isim);
+            kontrol(ad.getText().toString());
             mesaj("Kaydedilemedi. İçerik adını kontrol et.");
         });
     }

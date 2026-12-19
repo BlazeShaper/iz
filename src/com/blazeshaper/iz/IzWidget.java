@@ -6,10 +6,12 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import java.util.HashMap;
@@ -64,26 +66,39 @@ public final class IzWidget extends AppWidgetProvider {
     static void goster(Context ctx, Icerik i, String soz) {
         AppWidgetManager manager = AppWidgetManager.getInstance(ctx);
         ComponentName ad = new ComponentName(ctx, IzWidget.class);
-        for (int id : manager.getAppWidgetIds(ad)) {
+        int[] ids = manager.getAppWidgetIds(ad);
+        if (ids.length == 0) return;
+        // Tüm RemoteViews boyutları tek küçük bitmap'i paylaşır.
+        Bitmap kapak = i == null ? null : Kapak.oku(ctx, i.kapak(), 252);
+        if (kapak != null && kapak.getWidth() > 168) {
+            int boy = Math.max(1, Math.round(kapak.getHeight() * 168f / kapak.getWidth()));
+            kapak = Bitmap.createScaledBitmap(kapak, 168, boy, true);
+        }
+        for (int id : ids) {
             Bundle boyut = manager.getAppWidgetOptions(id);
             if (Build.VERSION.SDK_INT >= 31) {
                 List<SizeF> boyutlar = boyut.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
                 if (boyutlar != null && !boyutlar.isEmpty() && boyutlar.size() <= 16) {
                     Map<SizeF, RemoteViews> duzenler = new HashMap<>();
-                    for (SizeF b : boyutlar) duzenler.put(b, duzen(ctx, i, soz, (int) b.getHeight()));
+                    for (SizeF b : boyutlar) duzenler.put(b, duzen(ctx, i, soz, (int) b.getHeight(), kapak));
                     manager.updateAppWidget(id, new RemoteViews(duzenler));
                     continue;
                 }
             }
             int dik = boyut.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 150);
             int yatay = boyut.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, dik);
-            manager.updateAppWidget(id, new RemoteViews(duzen(ctx, i, soz, yatay), duzen(ctx, i, soz, dik)));
+            manager.updateAppWidget(id, new RemoteViews(duzen(ctx, i, soz, yatay, kapak),
+                    duzen(ctx, i, soz, dik, kapak)));
         }
     }
 
-    private static RemoteViews duzen(Context ctx, Icerik i, String soz, int yukseklik) {
+    private static RemoteViews duzen(Context ctx, Icerik i, String soz, int yukseklik, Bitmap kapak) {
         int duzen = yukseklik < 160 ? R.layout.iz_widget_dar : R.layout.iz_widget;
         RemoteViews v = new RemoteViews(ctx.getPackageName(), duzen);
+        if (duzen == R.layout.iz_widget) {
+            v.setImageViewBitmap(R.id.kapak, kapak);
+            v.setViewVisibility(R.id.kapak, kapak == null ? View.GONE : View.VISIBLE);
+        }
         PendingIntent ekle = PendingIntent.getActivity(ctx, 1,
                 new Intent(ctx, EkleEkrani.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent ara = PendingIntent.getActivity(ctx, 2,

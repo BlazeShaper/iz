@@ -2,9 +2,12 @@ package com.blazeshaper.iz;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
@@ -13,7 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class DetayEkrani extends Arayuz {
-    private record Detay(Icerik icerik, List<Soz> sozler) {}
+    private record Detay(Icerik icerik, List<Soz> sozler, Bitmap kapak) {}
 
     private long id;
     private LinearLayout bilgiler, sozler;
@@ -73,7 +76,10 @@ public final class DetayEkrani extends Arayuz {
     }
 
     private void yukle() {
-        calistir(() -> new Detay(db.icerik(id), db.sozler(id)), detay -> {
+        calistir(() -> {
+            Icerik i = db.icerik(id);
+            return new Detay(i, db.sozler(id), i == null ? null : Kapak.oku(this, i.kapak(), 600));
+        }, detay -> {
             Icerik i = detay.icerik();
             if (i == null) {
                 mesaj("Bu kayıt artık mevcut değil.");
@@ -81,8 +87,12 @@ public final class DetayEkrani extends Arayuz {
                 return;
             }
             bilgiler.removeAllViews();
+            ImageView kapak = kapakGorunumu();
+            kapakGoster(kapak, detay.kapak());
+            bilgiler.addView(kapak, SAR, SAR);
             bilgiler.addView(baslik(i.ad()));
             bilgiler.addView(metin(bilgi(i), 15, IKINCIL), aralik(6));
+            bilgiler.addView(dugme("Kapak seç", false, v -> kapakSec()), aralik(6));
             sozler.removeAllViews();
             if (detay.sozler().isEmpty()) {
                 sozler.addView(metin("Henüz söz eklemedin.", 16, IKINCIL), aralik(10));
@@ -95,6 +105,17 @@ public final class DetayEkrani extends Arayuz {
                 sozler.addView(kart, aralik(12));
             }
         }, "Kayıt okunamadı.");
+    }
+
+    @Override void kapakSecildi(Uri kaynak) {
+        calistir(() -> {
+            if (!Kapak.kaydet(this, id, kaynak) || !db.kapakAta(id)) return false;
+            widgetYenile();
+            return true;
+        }, tamam -> {
+            if (tamam) yukle();
+            else mesaj("Kapak kaydedilemedi.");
+        }, "Kapak kaydedilemedi.");
     }
 
     private void ekle() {
