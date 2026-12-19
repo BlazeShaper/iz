@@ -1,6 +1,8 @@
 package com.blazeshaper.iz;
 
+import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.database.sqlite.SQLiteConstraintException;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -28,6 +30,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class EkleEkrani extends Arayuz {
+    private static final int BARKOD_TARA = 21;
     private record Eslesmeler(List<Icerik> ayni, List<Icerik> benzer) {}
     private record Kitap(String ad, String yazar, Bitmap kapak) {}
     private record Taslak(Bitmap resim, boolean isbnKapagi) {}
@@ -44,14 +47,15 @@ public final class EkleEkrani extends Arayuz {
     private Button ayrintiDugmesi;
     private int istek;
     private boolean mukerrer;
-    private LinearLayout isbnSatiri;
+    private LinearLayout isbnSatiri, kitapSatiri;
     private EditText isbn;
-    private Button getir;
+    private Button getir, tara, adlaBul;
     private TextView bulunan, yazar;
     private ImageView onizleme;
     private String mevcutKapak;
     private Taslak taslak;
     private int sorguSirasi;
+    private boolean kapakIniyor;
 
     @Override protected void onCreate(Bundle durum) {
         super.onCreate(durum);
@@ -80,6 +84,15 @@ public final class EkleEkrani extends Arayuz {
 
         ad = alan("İçeriğin adı", false);
         icerik.addView(ad, aralik(12));
+        kitapSatiri = kutu(false);
+        tara = dugme("📷 Barkodu tara", true, v ->
+                startActivityForResult(new Intent(this, BarkodEkrani.class), BARKOD_TARA));
+        adlaBul = dugme("Adla bul", false, v -> adlaAra());
+        LinearLayout.LayoutParams taramaBoyutu = new LinearLayout.LayoutParams(0, SAR, 3);
+        taramaBoyutu.setMarginEnd(dp(8));
+        kitapSatiri.addView(tara, taramaBoyutu);
+        kitapSatiri.addView(adlaBul, new LinearLayout.LayoutParams(0, SAR, 2));
+        icerik.addView(kitapSatiri, aralik(8));
         bulunan = metin("", 15, AMBER);
         bulunan.setVisibility(View.GONE);
         bulunan.setMinHeight(dp(48));
@@ -176,7 +189,7 @@ public final class EkleEkrani extends Arayuz {
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
-        isbnSatiri.setVisibility(kitapMi() ? View.VISIBLE : View.GONE);
+        kitapSatirlariniGoster();
         onizle();
         tarihYaz();
         ad.setSelection(ad.length());
@@ -208,8 +221,14 @@ public final class EkleEkrani extends Arayuz {
         return "Kitap".equals(tur.getSelectedItem());
     }
 
+    private void kitapSatirlariniGoster() {
+        int durum = kitapMi() ? View.VISIBLE : View.GONE;
+        kitapSatiri.setVisibility(durum);
+        isbnSatiri.setVisibility(durum);
+    }
+
     private void turDegisti() {
-        isbnSatiri.setVisibility(kitapMi() ? View.VISIBLE : View.GONE);
+        kitapSatirlariniGoster();
         if (!kitapMi()) sonucuTemizle();
         kontrol(ad.getText().toString());
     }
@@ -230,11 +249,12 @@ public final class EkleEkrani extends Arayuz {
 
     @Override void kapakSecildi(Uri kaynak) {
         ++sorguSirasi;
+        kapakIniyor = false;
         kaydet.setEnabled(false);
-        getir.setEnabled(false);
+        sorguDugmeleri(false);
         calistir(() -> Kapak.hazirla(this, kaynak), resim -> {
             kaydet.setEnabled(true);
-            getir.setEnabled(true);
+            sorguDugmeleri(true);
             if (resim == null) {
                 mesaj("Kapak okunamadı.");
                 return;
@@ -243,14 +263,27 @@ public final class EkleEkrani extends Arayuz {
             onizle();
         }, () -> {
             kaydet.setEnabled(true);
-            getir.setEnabled(true);
+            sorguDugmeleri(true);
             mesaj("Kapak okunamadı.");
         });
     }
 
+    private void sorguDugmeleri(boolean etkin) {
+        getir.setEnabled(etkin);
+        tara.setEnabled(etkin);
+        adlaBul.setEnabled(etkin);
+        if (etkin) {
+            adlaBul.setText("Adla bul");
+            if (kapakIniyor) {
+                kapakIniyor = false;
+                kaydet.setEnabled(true);
+            }
+        }
+    }
+
     private void sonucuTemizle() {
         ++sorguSirasi;
-        getir.setEnabled(true);
+        sorguDugmeleri(true);
         kitapBilgisi(null, null);
         if (taslak != null && taslak.isbnKapagi()) {
             taslak = null;
@@ -274,6 +307,80 @@ public final class EkleEkrani extends Arayuz {
         yazar.setVisibility(yazarAdi == null ? View.GONE : View.VISIBLE);
     }
 
+    @Override protected void onActivityResult(int kod, int sonuc, Intent veri) {
+        super.onActivityResult(kod, sonuc, veri);
+        if (kod == BARKOD_TARA && sonuc == RESULT_OK && veri != null && kitapMi()) {
+            isbn.setText(veri.getStringExtra("isbn"));
+            getir();
+        }
+    }
+
+    private void adlaAra() {
+        String isim = ad.getText().toString().trim();
+        if (isim.length() < 2) {
+            mesaj("Önce kitabın adını yaz");
+            return;
+        }
+        int sira = ++sorguSirasi;
+        sorguDugmeleri(false);
+        adlaBul.setText("Aranıyor…");
+        calistir(IzUygulama.AG, () -> IsbnSorgu.adlaAra(isim), kitaplar -> {
+            if (sira != sorguSirasi) return;
+            sorguDugmeleri(true);
+            if (!isim.equals(ad.getText().toString().trim())) return;
+            if (kitaplar.isEmpty()) {
+                mesaj("Bulunamadı, elle devam edebilirsin");
+                return;
+            }
+            String[] satirlar = new String[kitaplar.size()];
+            for (int i = 0; i < satirlar.length; i++) {
+                IsbnSorgu.Bulunan kitap = kitaplar.get(i);
+                satirlar[i] = kitap.ad() + " — " + (kitap.yazar() == null ? "Yazar bilinmiyor" : kitap.yazar())
+                        + (kitap.yil() > 0 ? " (" + kitap.yil() + ")" : "");
+            }
+            new AlertDialog.Builder(this).setTitle("Adla bul")
+                    .setItems(satirlar, (d, i) -> kitapSec(kitaplar.get(i)))
+                    .setNegativeButton("Vazgeç", null).show();
+        }, () -> sorguHatasi(sira));
+    }
+
+    private void kitapSec(IsbnSorgu.Bulunan kitap) {
+        ad.setText(kitap.ad());
+        ad.setSelection(ad.length());
+        isbn.setText(kitap.isbn());
+        kitapBilgisi(null, kitap.yazar());
+        if (kitap.kapakId() <= 0) return;
+        int sira = ++sorguSirasi;
+        kapakIniyor = true;
+        kaydet.setEnabled(false);
+        sorguDugmeleri(false);
+        adlaBul.setText("Kapak…");
+        calistir(IzUygulama.AG, () -> {
+            try {
+                return Kapak.hazirla(IsbnSorgu.kapakIdIle(kitap.kapakId()));
+            } catch (FileNotFoundException e) {
+                return null;
+            }
+        }, resim -> {
+            if (sira != sorguSirasi) return;
+            sorguDugmeleri(true);
+            kitapKapagi(resim);
+        }, () -> sorguHatasi(sira));
+    }
+
+    private void kitapKapagi(Bitmap resim) {
+        if (resim == null) return;
+        taslak = new Taslak(resim, true);
+        onizle();
+        ayrintiGoster(true);
+    }
+
+    private void sorguHatasi(int sira) {
+        if (sira != sorguSirasi) return;
+        sorguDugmeleri(true);
+        mesaj("Bağlantı kurulamadı");
+    }
+
     private void getir() {
         String kod = Isbn.temizle(isbn.getText().toString());
         if (!Isbn.gecerli(kod)) {
@@ -283,7 +390,7 @@ public final class EkleEkrani extends Arayuz {
         }
         isbn.setText(kod);
         int sira = ++sorguSirasi;
-        getir.setEnabled(false);
+        sorguDugmeleri(false);
         calistir(IzUygulama.AG, () -> {
             try {
                 IsbnSorgu.Sonuc sonuc = IsbnSorgu.getir(kod);
@@ -293,7 +400,7 @@ public final class EkleEkrani extends Arayuz {
             }
         }, kitap -> {
             if (sira != sorguSirasi) return;
-            getir.setEnabled(true);
+            sorguDugmeleri(true);
             if (kitap == null) {
                 mesaj("Bu ISBN bulunamadı, adı elle yazabilirsin.");
                 return;
@@ -304,15 +411,8 @@ public final class EkleEkrani extends Arayuz {
                 ad.setSelection(ad.length());
             }
             kitapBilgisi(bos ? null : kitap.ad(), kitap.yazar());
-            if (kitap.kapak() != null) {
-                taslak = new Taslak(kitap.kapak(), true);
-                onizle();
-            }
-        }, () -> {
-            if (sira != sorguSirasi) return;
-            getir.setEnabled(true);
-            mesaj("Bağlantı kurulamadı.");
-        });
+            kitapKapagi(kitap.kapak());
+        }, () -> sorguHatasi(sira));
     }
 
     private void ayrintiGoster(boolean acik) {

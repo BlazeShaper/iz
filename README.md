@@ -15,7 +15,9 @@ Okuduğun kitabı, izlediğin filmi unutma. İz, tükettiğin her içeriği ve o
 - Aynı adı farklı türlerde ayrı kaydetme (örneğin Dune kitabı ve filmi)
 - Telefonda saklanan kapaklar, listede, detayda ve geniş widget’ta gösterilir. JSON yedeğine eklenmez.
 - ISBN ile Open Library’den kitap adı, yazar bilgisi ve kapak getirme
-- İnternet yalnız ISBN ile 'Getir'e basınca Open Library'ye ISBN göndermek için kullanılır; kayıtlar ve sözler yalnız telefonda kalır
+- Kamerayla kitap barkodunu tarayıp ISBN’yi otomatik okuma. Kamera görüntüsü hiçbir yere gönderilmez veya kaydedilmez.
+- Adla bul ile Open Library’de kitap arama ve seçilen kitabın bilgilerini ve kapağını getirme
+- İnternet yalnız Getir / Adla bul / barkod sonrası Open Library'ye ISBN veya kitap adı göndermek için kullanılır; kayıtlar ve sözler yalnız telefonda kalır
 
 ## Derleme
 Gradle kullanılmaz. Gerekenler: JDK 17+, Android SDK (platform android-36, build-tools 36.0.0), Python 3.

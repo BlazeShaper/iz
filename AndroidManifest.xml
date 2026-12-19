@@ -2,6 +2,10 @@
     package="com.blazeshaper.iz">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -23,6 +27,8 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <activity android:name=".BarkodEkrani" android:exported="false"
+            android:screenOrientation="portrait" />
         <activity android:name=".EkleEkrani" android:exported="false"
             android:theme="@style/IzDiyalog" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".SozEkrani" android:exported="false"
