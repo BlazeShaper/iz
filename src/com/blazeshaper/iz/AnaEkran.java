@@ -1,6 +1,7 @@
 package com.blazeshaper.iz;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.ColorDrawable;
@@ -36,7 +37,7 @@ import java.util.Collections;
 import java.util.List;
 
 public final class AnaEkran extends Arayuz {
-    private static final int YEDEKLE = 1, GERI_YUKLE = 2;
+    private static final int YEDEKLE = 1, GERI_YUKLE = 2, SIMDI = 3, WIDGET = 4;
     private final Kartlar kartlar = new Kartlar();
     private EditText arama;
     private TextView sayac, bos;
@@ -126,7 +127,8 @@ public final class AnaEkran extends Arayuz {
         String q = sorgu.trim();
         calistir(() -> db.ara(q), sonuc -> {
             if (sira != istek) return;
-            sayac.setText(sonuc.isEmpty() ? "Kayıtlı değil" : sonuc.size() + " kayıt");
+            sayac.setText(sonuc.isEmpty() ? "" : sonuc.size() + " kayıt");
+            sayac.setVisibility(sonuc.isEmpty() ? View.GONE : View.VISIBLE);
             bos.setText(q.isEmpty() ? "Henüz bir şey kaydetmedin.\nOkuduğun, izlediğin ilk şeyi + ile ekle."
                     : "“" + q + "” kayıtlı değil — demek ki ilk kez tüketeceksin.");
             kartlar.veriler = sonuc;
@@ -168,8 +170,21 @@ public final class AnaEkran extends Arayuz {
         PopupMenu menu = new PopupMenu(this, dugme);
         menu.getMenu().add(0, YEDEKLE, 0, "Yedekle");
         menu.getMenu().add(0, GERI_YUKLE, 1, "Geri yükle");
+        menu.getMenu().add(0, SIMDI, 2, "Şimdi hatırlat");
+        android.appwidget.AppWidgetManager wm = android.appwidget.AppWidgetManager.getInstance(this);
+        if (wm.isRequestPinAppWidgetSupported())
+            menu.getMenu().add(0, WIDGET, 3, "Ana ekrana widget ekle");
         menu.setOnMenuItemClickListener(secim -> {
             int kod = secim.getItemId();
+            if (kod == WIDGET) {
+                wm.requestPinAppWidget(new android.content.ComponentName(this, IzWidget.class), null, null);
+                return true;
+            }
+            if (kod == SIMDI) {
+                Context ctx = getApplicationContext();
+                IzUygulama.ISLER.execute(() -> Hatirlatici.guncelle(ctx, true));
+                return true;
+            }
             Intent dosya = new Intent(kod == YEDEKLE ? Intent.ACTION_CREATE_DOCUMENT
                     : Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json");
