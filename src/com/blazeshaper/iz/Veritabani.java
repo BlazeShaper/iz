@@ -1,0 +1,239 @@
+package com.blazeshaper.iz;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import com.blazeshaper.iz.cekirdek.Aday;
+import com.blazeshaper.iz.cekirdek.Metin;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public final class Veritabani extends SQLiteOpenHelper {
+    static final String[] TURLER = {"Kitap", "Film", "Dizi", "Oyun", "Podcast", "Diğer"};
+    private static final String SEC = "SELECT i.id,ad,tur,tarih,puan,olusturma,son_gosterim,"
+            + "(SELECT metin FROM soz WHERE icerik_id=i.id ORDER BY id LIMIT 1) FROM icerik i ";
+
+    public Veritabani(Context ctx) {
+        super(ctx.getApplicationContext(), "iz.db", null, 1);
+    }
+
+    @Override public void onConfigure(SQLiteDatabase db) {
+        db.setForeignKeyConstraintsEnabled(true);
+    }
+
+    @Override public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE icerik (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "ad TEXT NOT NULL, ad_norm TEXT NOT NULL UNIQUE, tur TEXT NOT NULL,"
+                + "tarih TEXT NOT NULL, puan INTEGER NOT NULL CHECK(puan BETWEEN 0 AND 5),"
+                + "olusturma INTEGER NOT NULL, son_gosterim INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE TABLE soz (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "icerik_id INTEGER NOT NULL REFERENCES icerik(id) ON DELETE CASCADE,"
+                + "metin TEXT NOT NULL, metin_norm TEXT NOT NULL, tarih TEXT NOT NULL)");
+        db.execSQL("CREATE INDEX soz_icerik ON soz(icerik_id)");
+    }
+
+    @Override public void onUpgrade(SQLiteDatabase db, int eski, int yeni) {
+        throw new IllegalStateException("Desteklenmeyen veritabanı sürümü");
+    }
+
+    private static String tarih(String deger) {
+        if (deger.length() != 10 || !LocalDate.parse(deger).toString().equals(deger)) {
+            throw new IllegalArgumentException("Geçersiz tarih");
+        }
+        return deger;
+    }
+
+    private static ContentValues degerler(String ad, String tur, String tarih, int puan) {
+        String norm = Metin.normalize(ad);
+        if (norm.isEmpty() || !Arrays.asList(TURLER).contains(tur) || puan < 0 || puan > 5) {
+            throw new IllegalArgumentException("Geçersiz içerik");
+        }
+        ContentValues v = new ContentValues();
+        v.put("ad", ad.trim());
+        v.put("ad_norm", norm);
+        v.put("tur", tur);
+        v.put("tarih", tarih(tarih));
+        v.put("puan", puan);
+        return v;
+    }
+
+    public long icerikEkle(String ad, String tur, String tarih, int puan) {
+        ContentValues v = degerler(ad, tur, tarih, puan);
+        v.put("olusturma", System.currentTimeMillis());
+        return getWritableDatabase().insertOrThrow("icerik", null, v);
+    }
+
+    public void icerikGuncelle(long id, String ad, String tur, String tarih, int puan) {
+        if (getWritableDatabase().update("icerik", degerler(ad, tur, tarih, puan),
+                "id=?", arg(id)) != 1) throw new IllegalArgumentException("Kayıt bulunamadı");
+    }
+
+    // Düzenleme veya ekleme ile beraber yazılan söz de aynı işlemde kaydedilir.
+    long kaydet(long id, String ad, String tur, String tarih, int puan, String soz) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (id < 0) id = icerikEkle(ad, tur, tarih, puan);
+            else icerikGuncelle(id, ad, tur, tarih, puan);
+            if (!soz.trim().isEmpty()) sozEkle(id, soz);
+            db.setTransactionSuccessful();
+            return id;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void icerikSil(long id) {
+        getWritableDatabase().delete("icerik", "id=?", arg(id));
+    }
+
+    private static String[] arg(long id) {
+        return new String[]{Long.toString(id)};
+    }
+
+    private static Icerik oku(Cursor c) {
+        return new Icerik(c.getLong(0), c.getString(1), c.getString(2), c.getString(3),
+                c.getInt(4), c.getLong(5), c.getLong(6), c.getString(7));
+    }
+
+    private Icerik bul(String kosul, String[] args) {
+        try (Cursor c = getReadableDatabase().rawQuery(SEC + "WHERE " + kosul, args)) {
+            return c.moveToFirst() ? oku(c) : null;
+        }
+    }
+
+    public Icerik adaGoreBul(String ad) {
+        return bul("ad_norm=?", new String[]{Metin.normalize(ad)});
+    }
+
+    public Icerik icerik(long id) {
+        return bul("i.id=?", arg(id));
+    }
+
+    public List<Icerik> ara(String sorgu) {
+        String norm = Metin.normalize(sorgu);
+        String kosul = "";
+        String[] args = null;
+        if (!norm.isEmpty()) {
+            kosul = "WHERE ad_norm LIKE ? OR EXISTS (SELECT 1 FROM soz "
+                    + "WHERE icerik_id=i.id AND metin_norm LIKE ?) ";
+            String desen = "%" + norm + "%";
+            args = new String[]{desen, desen};
+        }
+        List<Icerik> sonuc = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery(SEC + kosul + "ORDER BY tarih DESC,i.id DESC", args)) {
+            while (c.moveToNext()) sonuc.add(oku(c));
+        }
+        return sonuc;
+    }
+
+    public void sozEkle(long id, String metin) {
+        sozEkle(id, metin, LocalDate.now().toString());
+    }
+
+    private void sozEkle(long id, String metin, String tarih) {
+        if (metin.trim().isEmpty()) throw new IllegalArgumentException("Boş söz");
+        ContentValues v = new ContentValues();
+        v.put("icerik_id", id);
+        v.put("metin", metin.trim());
+        v.put("metin_norm", Metin.normalize(metin));
+        v.put("tarih", tarih(tarih));
+        getWritableDatabase().insertOrThrow("soz", null, v);
+    }
+
+    public List<Soz> sozler(long id) {
+        List<Soz> sonuc = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id,metin,tarih FROM soz WHERE icerik_id=? ORDER BY id", arg(id))) {
+            while (c.moveToNext()) sonuc.add(new Soz(c.getLong(0), id, c.getString(1), c.getString(2)));
+        }
+        return sonuc;
+    }
+
+    public List<Aday> adaylar() {
+        List<Aday> sonuc = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT i.id,"
+                + "EXISTS(SELECT 1 FROM soz WHERE icerik_id=i.id),son_gosterim,tarih FROM icerik i", null)) {
+            while (c.moveToNext()) {
+                sonuc.add(new Aday(c.getLong(0), c.getInt(1) != 0, c.getLong(2), c.getString(3)));
+            }
+        }
+        return sonuc;
+    }
+
+    public void gosterildi(long id, long zaman) {
+        ContentValues v = new ContentValues();
+        v.put("son_gosterim", zaman);
+        getWritableDatabase().update("icerik", v, "id=?", arg(id));
+    }
+
+    public JSONObject disaAktar() throws JSONException {
+        JSONArray kayitlar = new JSONArray();
+        for (Icerik i : ara("")) {
+            JSONArray sozler = new JSONArray();
+            for (Soz s : sozler(i.id())) {
+                sozler.put(new JSONObject().put("metin", s.metin()).put("tarih", s.tarih()));
+            }
+            kayitlar.put(new JSONObject().put("ad", i.ad()).put("tur", i.tur())
+                    .put("tarih", i.tarih()).put("puan", i.puan()).put("olusturma", i.olusturma())
+                    .put("son_gosterim", i.sonGosterim()).put("sozler", sozler));
+        }
+        return new JSONObject().put("surum", 1).put("icerikler", kayitlar);
+    }
+
+    private static String yazi(JSONObject o, String alan) throws JSONException {
+        Object v = o.get(alan);
+        if (!(v instanceof String)) throw new JSONException("Geçersiz metin alanı " + alan);
+        return (String) v;
+    }
+
+    private static long sayi(JSONObject o, String alan) throws JSONException {
+        Object v = o.get(alan);
+        if (!(v instanceof Long || v instanceof Integer) || ((Number) v).longValue() < 0) {
+            throw new JSONException("Geçersiz sayı alanı " + alan);
+        }
+        return ((Number) v).longValue();
+    }
+
+    public void iceAktar(JSONObject yedek) throws JSONException {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (sayi(yedek, "surum") != 1) throw new JSONException("Geçersiz yedek sürümü");
+            JSONArray kayitlar = yedek.getJSONArray("icerikler");
+            for (int n = 0; n < kayitlar.length(); n++) {
+                JSONObject o = kayitlar.getJSONObject(n);
+                String ad = yazi(o, "ad");
+                ContentValues v = degerler(ad, yazi(o, "tur"), yazi(o, "tarih"),
+                        Math.toIntExact(sayi(o, "puan")));
+                v.put("olusturma", sayi(o, "olusturma"));
+                v.put("son_gosterim", sayi(o, "son_gosterim"));
+                Icerik mevcut = adaGoreBul(ad);
+                long id = mevcut == null ? db.insertOrThrow("icerik", null, v) : mevcut.id();
+                JSONArray sozler = o.getJSONArray("sozler");
+                for (int j = 0; j < sozler.length(); j++) {
+                    JSONObject s = sozler.getJSONObject(j);
+                    String metin = yazi(s, "metin").trim();
+                    String gun = tarih(yazi(s, "tarih"));
+                    try (Cursor c = db.rawQuery("SELECT 1 FROM soz WHERE icerik_id=? "
+                            + "AND metin=? AND tarih=? LIMIT 1", new String[]{Long.toString(id), metin, gun})) {
+                        if (!c.moveToFirst()) sozEkle(id, metin, gun);
+                    }
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+}

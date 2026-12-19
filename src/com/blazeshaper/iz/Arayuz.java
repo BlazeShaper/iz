@@ -1,0 +1,200 @@
+package com.blazeshaper.iz;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Insets;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
+
+abstract class Arayuz extends Activity {
+    static final int TAM = ViewGroup.LayoutParams.MATCH_PARENT;
+    static final int SAR = ViewGroup.LayoutParams.WRAP_CONTENT;
+    static final int ZEMIN = 0xff12141a, KART = 0xff1c2030, AMBER = 0xffe8b04b;
+    static final int METIN = 0xffedeff5, IKINCIL = 0xff9aa3b5, KIRMIZI = 0xffff8585;
+    private static final DateTimeFormatter GUN = DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ROOT);
+    Veritabani db;
+
+    @Override protected void attachBaseContext(Context base) {
+        Configuration dil = new Configuration();
+        dil.setLocale(Locale.forLanguageTag("tr-TR"));
+        super.attachBaseContext(base.createConfigurationContext(dil));
+    }
+
+    @Override protected void onCreate(Bundle durum) {
+        super.onCreate(durum);
+        db = IzUygulama.db(this);
+        Zamanlayici.kur(this);
+    }
+
+    void tamEkran(View kok) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            kok.setOnApplyWindowInsetsListener((v, insets) -> {
+                Insets pay = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(pay.left, pay.top, pay.right, pay.bottom);
+                return insets;
+            });
+        }
+        setContentView(kok);
+    }
+
+    static String tarih(String iso) {
+        return LocalDate.parse(iso).format(GUN);
+    }
+
+    static String bilgi(Icerik i) {
+        return i.tur() + " · " + tarih(i.tarih()) + (i.puan() > 0 ? " · ★ " + i.puan() + "/5" : "");
+    }
+
+    int dp(int deger) {
+        return Math.round(deger * getResources().getDisplayMetrics().density);
+    }
+
+    GradientDrawable zemin(int renk, int kose) {
+        GradientDrawable sekil = new GradientDrawable();
+        sekil.setColor(renk);
+        sekil.setCornerRadius(dp(kose));
+        return sekil;
+    }
+
+    LinearLayout kutu(boolean dikey) {
+        LinearLayout kutu = new LinearLayout(this);
+        kutu.setOrientation(dikey ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        if (!dikey) kutu.setGravity(Gravity.CENTER_VERTICAL);
+        return kutu;
+    }
+
+    LinearLayout kart() {
+        LinearLayout kart = kutu(true);
+        kart.setBackground(zemin(KART, 16));
+        kart.setPadding(dp(16), dp(16), dp(16), dp(16));
+        return kart;
+    }
+
+    LinearLayout.LayoutParams aralik(int ust) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(TAM, SAR);
+        p.topMargin = dp(ust);
+        return p;
+    }
+
+    TextView metin(String yazi, int sp, int renk) {
+        TextView v = new TextView(this);
+        v.setText(yazi);
+        v.setTextSize(sp);
+        v.setTextColor(renk);
+        return v;
+    }
+
+    TextView baslik(String yazi) {
+        TextView v = metin(yazi, 22, METIN);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        return v;
+    }
+
+    LinearLayout alinti(String yazi) {
+        LinearLayout satir = kutu(false);
+        View cizgi = new View(this);
+        cizgi.setBackgroundColor(AMBER);
+        satir.addView(cizgi, dp(3), TAM);
+        TextView v = metin(yazi, 16, METIN);
+        v.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
+        v.setPadding(dp(12), 0, 0, 0);
+        satir.addView(v, TAM, SAR);
+        return satir;
+    }
+
+    Button dugme(String yazi, boolean vurgu, View.OnClickListener tikla) {
+        Button v = new Button(this);
+        v.setText(yazi);
+        v.setAllCaps(false);
+        v.setTextSize(16);
+        v.setTextColor(vurgu ? ZEMIN : AMBER);
+        v.setMinHeight(dp(48));
+        v.setMinWidth(dp(48));
+        v.setPadding(dp(10), 0, dp(10), 0);
+        v.setBackground(zemin(vurgu ? AMBER : KART, 16));
+        v.setOnClickListener(tikla);
+        return v;
+    }
+
+    EditText alan(String ipucu, boolean cokSatir) {
+        EditText v = new EditText(this);
+        v.setHint(ipucu);
+        v.setHintTextColor(IKINCIL);
+        v.setTextColor(METIN);
+        v.setTextSize(16);
+        v.setSingleLine(!cokSatir);
+        v.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | (cokSatir ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
+        v.setMinHeight(dp(cokSatir ? 96 : 56));
+        v.setGravity(Gravity.START | (cokSatir ? Gravity.TOP : Gravity.CENTER_VERTICAL));
+        v.setPadding(dp(16), dp(12), dp(16), dp(12));
+        v.setBackground(zemin(ZEMIN, 16));
+        return v;
+    }
+
+    void izle(EditText alan, Consumer<String> degisti) {
+        alan.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) { degisti.accept(s.toString()); }
+        });
+    }
+
+    void detay(long id) {
+        startActivity(new Intent(this, DetayEkrani.class).putExtra("id", id));
+    }
+
+    void mesaj(String metin) {
+        Toast.makeText(this, metin, Toast.LENGTH_LONG).show();
+    }
+
+    private void ekranda(Runnable is) {
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) is.run();
+        });
+    }
+
+    <T> void calistir(Callable<T> is, Consumer<T> bitir, String hata) {
+        calistir(is, bitir, () -> mesaj(hata));
+    }
+
+    <T> void calistir(Callable<T> is, Consumer<T> bitir, Runnable hata) {
+        IzUygulama.ISLER.execute(() -> {
+            try {
+                T sonuc = is.call();
+                ekranda(() -> bitir.accept(sonuc));
+            } catch (Exception e) {
+                ekranda(hata);
+            }
+        });
+    }
+
+    void widgetYenile() {
+        Context ctx = getApplicationContext();
+        IzUygulama.ISLER.execute(() -> Hatirlatici.yenile(ctx));
+    }
+}

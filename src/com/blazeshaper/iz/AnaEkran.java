@@ -1,0 +1,220 @@
+package com.blazeshaper.iz;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.PopupMenu;
+import android.widget.TextView;
+
+import org.json.JSONObject;
+import org.json.JSONTokener;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
+
+public final class AnaEkran extends Arayuz {
+    private static final int YEDEKLE = 1, GERI_YUKLE = 2;
+    private final Kartlar kartlar = new Kartlar();
+    private EditText arama;
+    private TextView sayac, bos;
+    private ListView liste;
+    private int istek;
+
+    @Override protected void onCreate(Bundle durum) {
+        super.onCreate(durum);
+        FrameLayout kok = new FrameLayout(this);
+        LinearLayout sayfa = kutu(true);
+        sayfa.setPadding(dp(16), dp(8), dp(16), 0);
+        kok.addView(sayfa, TAM, TAM);
+
+        LinearLayout ust = kutu(false);
+        TextView marka = baslik("İz");
+        marka.setTextColor(AMBER);
+        ust.addView(marka, new LinearLayout.LayoutParams(0, SAR, 1));
+        Button menu = dugme("⋮", false, this::menuAc);
+        menu.setTextSize(26);
+        menu.setContentDescription("Yedekleme menüsü");
+        menu.setBackgroundColor(ZEMIN);
+        ust.addView(menu, dp(48), dp(48));
+        sayfa.addView(ust, TAM, SAR);
+
+        arama = alan("Ad veya söz ara", false);
+        arama.setBackground(zemin(KART, 24));
+        arama.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        arama.setText(durum == null ? "" : durum.getString("sorgu", ""));
+        arama.setSelection(arama.length());
+        izle(arama, this::ara);
+        sayfa.addView(arama, TAM, dp(56));
+        sayac = metin("", 14, IKINCIL);
+        sayfa.addView(sayac, aralik(12));
+
+        FrameLayout govde = new FrameLayout(this);
+        sayfa.addView(govde, new LinearLayout.LayoutParams(TAM, 0, 1));
+        bos = metin("", 16, IKINCIL);
+        bos.setPadding(dp(12), 0, dp(12), dp(80));
+        bos.setGravity(Gravity.CENTER);
+        govde.addView(bos, TAM, TAM);
+        liste = new ListView(this);
+        liste.setDivider(new ColorDrawable(ZEMIN));
+        liste.setDividerHeight(dp(10));
+        liste.setPadding(0, dp(10), 0, dp(104));
+        liste.setClipToPadding(false);
+        liste.setAdapter(kartlar);
+        liste.setEmptyView(bos);
+        liste.setOnItemClickListener((p, v, sira, id) -> detay(id));
+        govde.addView(liste, TAM, TAM);
+
+        Button fab = dugme("+", true, v -> startActivity(new Intent(this, EkleEkrani.class)));
+        fab.setBackground(zemin(AMBER, 32));
+        fab.setContentDescription("İçerik ekle");
+        fab.setTextSize(32);
+        fab.setElevation(dp(6));
+        FrameLayout.LayoutParams konum = new FrameLayout.LayoutParams(dp(64), dp(64),
+                Gravity.END | Gravity.BOTTOM);
+        konum.setMargins(0, 0, dp(20), dp(20));
+        kok.addView(fab, konum);
+        tamEkran(kok);
+
+        if (durum == null && getIntent().getBooleanExtra("ara", false)) {
+            arama.requestFocus();
+            arama.post(() -> getSystemService(InputMethodManager.class)
+                    .showSoftInput(arama, InputMethodManager.SHOW_IMPLICIT));
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !getPreferences(MODE_PRIVATE).getBoolean("izin", false)
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("izin", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle durum) {
+        super.onSaveInstanceState(durum);
+        durum.putString("sorgu", arama.getText().toString());
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        ara(arama.getText().toString());
+    }
+
+    private void ara(String sorgu) {
+        int sira = ++istek;
+        String q = sorgu.trim();
+        calistir(() -> db.ara(q), sonuc -> {
+            if (sira != istek) return;
+            sayac.setText(sonuc.isEmpty() ? "Kayıtlı değil" : sonuc.size() + " kayıt");
+            bos.setText(q.isEmpty() ? "Henüz bir şey kaydetmedin.\nOkuduğun, izlediğin ilk şeyi + ile ekle."
+                    : "“" + q + "” kayıtlı değil — demek ki ilk kez tüketeceksin.");
+            kartlar.veriler = sonuc;
+            kartlar.notifyDataSetChanged();
+            liste.setSelection(0);
+        }, "Kayıtlar okunamadı.");
+    }
+
+    private final class Kartlar extends BaseAdapter {
+        List<Icerik> veriler = Collections.emptyList();
+
+        @Override public int getCount() { return veriler.size(); }
+        @Override public Icerik getItem(int sira) { return veriler.get(sira); }
+        @Override public long getItemId(int sira) { return getItem(sira).id(); }
+
+        @Override public View getView(int sira, View onceki, ViewGroup ust) {
+            LinearLayout kart = (LinearLayout) onceki;
+            if (kart == null) {
+                kart = kart();
+                kart.addView(baslik(""), TAM, SAR);
+                kart.addView(metin("", 14, IKINCIL), aralik(4));
+                LinearLayout soz = alinti("");
+                TextView yazi = (TextView) soz.getChildAt(1);
+                yazi.setMaxLines(3);
+                yazi.setEllipsize(TextUtils.TruncateAt.END);
+                kart.addView(soz, aralik(12));
+            }
+            Icerik i = getItem(sira);
+            ((TextView) kart.getChildAt(0)).setText(i.ad());
+            ((TextView) kart.getChildAt(1)).setText(bilgi(i));
+            LinearLayout soz = (LinearLayout) kart.getChildAt(2);
+            soz.setVisibility(i.ilkSoz() == null ? View.GONE : View.VISIBLE);
+            ((TextView) soz.getChildAt(1)).setText(i.ilkSoz());
+            return kart;
+        }
+    }
+
+    private void menuAc(View dugme) {
+        PopupMenu menu = new PopupMenu(this, dugme);
+        menu.getMenu().add(0, YEDEKLE, 0, "Yedekle");
+        menu.getMenu().add(0, GERI_YUKLE, 1, "Geri yükle");
+        menu.setOnMenuItemClickListener(secim -> {
+            int kod = secim.getItemId();
+            Intent dosya = new Intent(kod == YEDEKLE ? Intent.ACTION_CREATE_DOCUMENT
+                    : Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json");
+            if (kod == YEDEKLE) dosya.putExtra(Intent.EXTRA_TITLE, "Iz-" + LocalDate.now() + ".json");
+            startActivityForResult(dosya, kod);
+            return true;
+        });
+        menu.show();
+    }
+
+    @Override protected void onActivityResult(int kod, int sonuc, Intent veri) {
+        super.onActivityResult(kod, sonuc, veri);
+        if (sonuc != RESULT_OK || veri == null || veri.getData() == null) return;
+        Uri uri = veri.getData();
+        if (kod == YEDEKLE) {
+            calistir(() -> {
+                byte[] json = db.disaAktar().toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream cikti = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (cikti == null) throw new IOException();
+                    cikti.write(json);
+                }
+                return "Yedek kaydedildi.";
+            }, this::mesaj, "Yedek kaydedilemedi.");
+        } else if (kod == GERI_YUKLE) {
+            calistir(() -> {
+                StringBuilder json = new StringBuilder();
+                try (InputStream akis = getContentResolver().openInputStream(uri)) {
+                    if (akis == null) throw new IOException();
+                    try (BufferedReader okuyucu = new BufferedReader(
+                            new InputStreamReader(akis, StandardCharsets.UTF_8))) {
+                        char[] parca = new char[8192];
+                        int n;
+                        while ((n = okuyucu.read(parca)) != -1) json.append(parca, 0, n);
+                    }
+                }
+                JSONTokener tokener = new JSONTokener(json.toString());
+                JSONObject yedek = new JSONObject(tokener);
+                if (tokener.nextClean() != 0) throw new IOException();
+                db.iceAktar(yedek);
+                widgetYenile();
+                return "Yedek geri yüklendi.";
+            }, bilgi -> {
+                mesaj(bilgi);
+                ara(arama.getText().toString());
+            }, "Yedek okunamadı veya eksik. Mevcut kayıtların korundu.");
+        }
+    }
+}
