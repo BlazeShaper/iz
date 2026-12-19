@@ -1,27 +1,58 @@
 # İz
 
-Okuduğun kitabı, izlediğin filmi unutma. İz, tükettiğin her içeriği ve o içerik için yazdığın kendi sözünü saklar; günde üç kez (09:00, 13:00, 21:00) ana ekran widget'ında ve bildirimde birini sözünle birlikte önüne getirir.
+**Okuduğun kitabı, izlediğin filmi unutma.**
 
-## Özellikler
-- Ana ekran widget'ı: Ara / Ekle / Başka düğmeleri, boyuta göre dar ve geniş düzen, uygulamayı açmadan kullanım
-- Widget'tan doğrudan söz ekleme ("＋ Söz ekle")
-- Günde 3 hatırlatma (AlarmManager; yeniden başlatma ve saat değişiminde kendini yeniden kurar)
-- Bir içeriğin sözleri sırayla gösterilir; her 6. hatırlatmada sözsüz kayıtlar öne alınır
-- "Bunu zaten kaydetmişsin" uyarısı ve benzer ad önerileri
-- "Okudum mu?" araması: tam ad önce, sözlerde eşleşen söz gösterilir, Türkçe karakter duyarsız
-- Başka uygulamadan Paylaş → İz'de ara
-- İçerik başına tarihli birden çok söz
-- JSON yedekle / geri yükle
-- Aynı adı farklı türlerde ayrı kaydetme (örneğin Dune kitabı ve filmi)
-- Telefonda saklanan kapaklar, listede, detayda ve geniş widget’ta gösterilir. JSON yedeğine eklenmez.
-- ISBN ile Open Library’den kitap adı, yazar bilgisi ve kapak getirme
-- Kamerayla kitap barkodunu tarayıp ISBN’yi otomatik okuma. Kamera görüntüsü hiçbir yere gönderilmez veya kaydedilmez.
-- Adla bul ile Open Library’de kitap arama ve seçilen kitabın bilgilerini ve kapağını getirme
-- Film, dizi, oyun ve podcast için Wikipedia'dan adla bulma ve afiş
-- İnternet yalnız Getir, Adla bul veya barkod taraması sonrası kullanılır. Open Library veya Wikipedia'ya ISBN ya da ad gönderilir. Kayıtlar ve sözler yalnız telefonda kalır.
+Bir kitabın 20. sayfasında "ben bunu zaten okumuşum" dediğin oldu mu? İz bunun için var. Okuduğunu, izlediğini, oynadığını kaydedersin ve yanına kendi sözünü yazarsın: neyi sevdin, aklında ne kaldı. İz bu kayıtları günde üç kez ana ekranına getirir. Böylece unutmazsın, aynı şeye ikinci kez başlamazsın.
 
-## Derleme
-Gradle kullanılmaz. Gerekenler: JDK 17+, Android SDK (platform android-36, build-tools 36.0.0), Python 3.
+<img src="docs/gorsel/ekle.png" width="280" alt="İçerik ekleme ekranı: Kış Uykusu filmi, açıklaması ve afişiyle">
+
+## Kimin için?
+
+- Ne okuduğunu, ne izlediğini unutanlar
+- Bir kitabın, filmin ya da dizinin sende ne bıraktığını hatırlamak isteyenler
+- Kitapçıda "bunu okumuş muydum?" diye düşünenler
+
+## Ne yapar?
+
+**Hatırlatır, sen uygulamayı açmazsın.** Ana ekran widget'ı her gün 09:00, 13:00 ve 21:00'de kendini yeniler. Her seferinde bir kaydını senin sözünle birlikte gösterir ve bildirim de gönderir. Telefon kapanıp açılsa da bu düzen bozulmaz.
+
+**Eklemek birkaç saniye sürer.**
+- Kitap: arkasındaki barkodu kamerayla tara. Ad, yazar ve kapak kendiliğinden gelir.
+- Film, dizi, oyun, podcast: adını yaz, **Adla bul**'a dokun, listeden seç. Açıklama ve afiş gelir. "kis uykusu" yazman yeter, "Kış Uykusu"nu bulur.
+
+**"Okudum mu?" sorusuna cevap verir.** Bir ad ara; kayıtlıysa ne zaman eklediğini ve o içerik için yazdığın sözü görürsün. Aynı şeyi yeniden eklemeye kalkarsan "Bunu zaten kaydetmişsin" der.
+
+**Sözlerin hep seninle.** Bir içeriğe zamanla birden fazla söz ekleyebilirsin. Widget'taki **＋ Söz ekle** ile uygulamayı açmadan da yazabilirsin.
+
+## Kurulum
+
+1. [Releases](https://github.com/BlazeShaper/iz/releases/latest) sayfasından en son `Iz-x.y.z.apk` dosyasını telefonuna indir.
+2. Dosyayı aç ve kur. Telefon sorarsa bilinmeyen kaynaklardan yükleme iznini ver.
+3. Uygulamayı bir kez aç, bildirim izni ver, sağ üstteki menüden **Ana ekrana widget ekle**'ye dokun.
+
+Android 8.0 ve üstü gerekir. Yeni sürümü eskisinin üzerine kurabilirsin, kayıtların silinmez.
+
+## Gizlilik
+
+- Hesap yok, reklam yok, takip yok.
+- Kayıtların ve sözlerin yalnız telefonunda durur.
+- İnternet yalnız bilgi ararken kullanılır; o zaman da yalnız aradığın ad ya da ISBN [Open Library](https://openlibrary.org) veya [Wikipedia](https://www.wikipedia.org)'ya gönderilir.
+- Kamera görüntüsü hiçbir yere gönderilmez, kaydedilmez.
+- Menüdeki **Yedekle / Geri yükle** ile kayıtlarını bir dosyaya alıp başka telefona taşıyabilirsin.
+
+## Tüm özellikler
+
+- Dar ve geniş widget düzeni; Ara / Ekle / Başka düğmeleri
+- Günde 3 hatırlatma; her 6. hatırlatmada henüz sözü olmayan kayıtlar öne çıkar
+- Türler: Kitap, Film, Dizi, Oyun, Podcast, Diğer. Aynı ad farklı türde ayrı kaydedilebilir (Dune kitabı ve filmi gibi).
+- Puan, tarih, kapak (telefondan seçme ya da internetten getirme)
+- Türkçe harf duyarsız arama; sözlerin içinde de arar
+- Başka bir uygulamada metni **Paylaş → İz** ile göndererek arama
+- JSON yedekleme ve geri yükleme (kapak görselleri yedeğe girmez)
+
+## Geliştiriciler için
+
+Saf Java, Gradle kullanılmaz. Gerekenler: JDK 17+, Android SDK (platform android-36, build-tools 36.0.0), Python 3.
 
 ```
 python build.py          # testler + build/Iz.apk
@@ -31,4 +62,5 @@ python build.py --test   # yalnız çekirdek testleri
 JDK ve SDK yolları `IZ_JDK` ve `ANDROID_HOME` ortam değişkenleriyle değiştirilebilir. İlk derlemede `iz.keystore` imza anahtarı üretilir; güncellemelerin veri silmeden kurulabilmesi için bu dosyayı sakla.
 
 ## Lisans
+
 MIT
