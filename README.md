@@ -17,7 +17,8 @@ Okuduğun kitabı, izlediğin filmi unutma. İz, tükettiğin her içeriği ve o
 - ISBN ile Open Library’den kitap adı, yazar bilgisi ve kapak getirme
 - Kamerayla kitap barkodunu tarayıp ISBN’yi otomatik okuma. Kamera görüntüsü hiçbir yere gönderilmez veya kaydedilmez.
 - Adla bul ile Open Library’de kitap arama ve seçilen kitabın bilgilerini ve kapağını getirme
-- İnternet yalnız Getir / Adla bul / barkod sonrası Open Library'ye ISBN veya kitap adı göndermek için kullanılır; kayıtlar ve sözler yalnız telefonda kalır
+- Film, dizi, oyun ve podcast için Wikipedia'dan adla bulma ve afiş
+- İnternet yalnız Getir, Adla bul veya barkod taraması sonrası kullanılır. Open Library veya Wikipedia'ya ISBN ya da ad gönderilir. Kayıtlar ve sözler yalnız telefonda kalır.
 
 ## Derleme
 Gradle kullanılmaz. Gerekenler: JDK 17+, Android SDK (platform android-36, build-tools 36.0.0), Python 3.

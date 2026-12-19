@@ -30,7 +30,7 @@ public final class IsbnSorgu {
     public static Sonuc getir(String isbn) throws IOException {
         String kod = Isbn.temizle(isbn);
         if (!Isbn.gecerli(kod)) throw new IllegalArgumentException("ISBN geçersiz");
-        JSONObject kitap = json("/isbn/" + kod + ".json");
+        JSONObject kitap = json(SITE + "/isbn/" + kod + ".json");
         String ad = kitap.optString("title", "").trim();
         if (ad.isEmpty() || kitap.isNull("title")) throw new FileNotFoundException();
         String yazar = yazar(kitap.optJSONArray("authors"));
@@ -44,7 +44,7 @@ public final class IsbnSorgu {
     }
 
     public static List<Bulunan> adlaAra(String ad) throws IOException {
-        JSONObject sonuc = json("/search.json?title=" + URLEncoder.encode(ad, "UTF-8")
+        JSONObject sonuc = json(SITE + "/search.json?title=" + URLEncoder.encode(ad, "UTF-8")
                 + "&limit=6&fields=title,author_name,first_publish_year,isbn,cover_i");
         List<Bulunan> kitaplar = new ArrayList<>();
         JSONArray belgeler = sonuc.optJSONArray("docs");
@@ -85,7 +85,7 @@ public final class IsbnSorgu {
         String yol = ilk.optString("key", "");
         if (!yol.matches("/authors/[a-zA-Z0-9]+")) return null;
         try {
-            JSONObject yazar = json(yol + ".json");
+            JSONObject yazar = json(SITE + yol);
             String ad = yazar.optString("name", "").trim();
             return yazar.isNull("name") || ad.isEmpty() ? null : ad;
         } catch (IOException | RuntimeException e) {
@@ -93,20 +93,25 @@ public final class IsbnSorgu {
         }
     }
 
-    private static JSONObject json(String yol) throws IOException {
+    static JSONObject json(String adres) throws IOException {
         try {
-            return new JSONObject(new String(indir(SITE + yol), StandardCharsets.UTF_8));
+            return new JSONObject(new String(indir(adres), StandardCharsets.UTF_8));
         } catch (JSONException e) {
             throw new IOException(e);
         }
     }
 
     private static byte[] indir(String adres) throws IOException {
+        return indir(adres, true);
+    }
+
+    static byte[] indir(String adres, boolean yonlendirme) throws IOException {
         HttpsURLConnection baglanti = (HttpsURLConnection) new URL(adres).openConnection();
         try {
+            baglanti.setInstanceFollowRedirects(yonlendirme);
             baglanti.setConnectTimeout(8000);
             baglanti.setReadTimeout(8000);
-            baglanti.setRequestProperty("User-Agent", "Iz-Android/0.4");
+            baglanti.setRequestProperty("User-Agent", "Iz-Android/0.5 (https://github.com/BlazeShaper/iz)");
             int kod = baglanti.getResponseCode();
             if (kod == 404) throw new FileNotFoundException();
             if (kod != 200 || baglanti.getContentLengthLong() > SINIR) throw new IOException();
@@ -118,7 +123,7 @@ public final class IsbnSorgu {
                     if (n == -1) return veri.toByteArray();
                     veri.write(parca, 0, n);
                 }
-                if (giris.read() == -1) return veri.toByteArray();
+                if (baglanti.getContentLengthLong() == SINIR) return veri.toByteArray();
                 throw new IOException("Yanıt çok büyük");
             }
         } finally {

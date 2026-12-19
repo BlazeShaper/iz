@@ -144,6 +144,17 @@ public final class CekirdekTest {
         esit(gun.atTime(21, 0), Zamanlama.sonraki(gun.atTime(13, 0)));
         esit(gun.plusDays(1).atTime(9, 0), Zamanlama.sonraki(gun.atTime(21, 0)));
         esit(gun.plusDays(1).atTime(9, 0), Zamanlama.sonraki(gun.atTime(23, 30)));
+
+        esit(2, VikiSira.puan("Kış Uykusu (film)", "Nuri Bilge Ceylan'ın 2014 yapımı filmi", "Film"));
+        esit(1, VikiSira.puan("Kış uykusu", "hayvan davranışı", "Film"));
+        esit(0, VikiSira.puan("Breaking Bad (1. sezon)", "dizi sezonu", "Dizi"));
+        esit(0, VikiSira.puan("Breaking Bad bölümleri listesi", "Vikimedya liste maddesi", "Dizi"));
+        esit(2, VikiSira.puan("Breaking Bad", "Amerikan suç draması televizyon dizisi", "Dizi"));
+        esit(2, VikiSira.puan("Last of Us", "2013 video oyunu", "Oyun"));
+        esit(2, VikiSira.puan("The Last of Us (dizi)", null, "Dizi"));
+        esit("Kış Uykusu", VikiSira.sadeBaslik("Kış Uykusu (film)"));
+        esit("Leyla ile Mecnun", VikiSira.sadeBaslik("Leyla ile Mecnun (film, 1982)"));
+        esit("Interstellar", VikiSira.sadeBaslik("Interstellar"));
         System.out.println("TUM TESTLER GECTI");
     }
 }
