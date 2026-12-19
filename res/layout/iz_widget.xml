@@ -1,37 +1,15 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/kart" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@drawable/widget_bg"
-    android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp">
-    <TextView android:id="@+id/baslik" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="İz · bugün hatırla"
-        android:textSize="13sp" android:textColor="@color/amber" android:textStyle="bold"
-        android:includeFontPadding="false" android:maxLines="1" />
-    <TextView android:id="@+id/ad" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="Henüz kayıt yok — + ile ekle"
-        android:textSize="18sp" android:textStyle="bold" android:textColor="@color/metin"
-        android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/bilgi" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:textSize="12sp"
-        android:textColor="@color/ikincil" android:includeFontPadding="false"
-        android:maxLines="1" android:ellipsize="end" />
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1">
+    android:id="@+id/kart" style="@style/WidgetKart">
+    <TextView android:id="@+id/ad" style="@style/WidgetAd" android:textSize="18sp" />
+    <TextView android:id="@+id/bilgi" style="@style/WidgetBilgi" android:textSize="12sp" />
+    <LinearLayout style="@style/WidgetSozKutu">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical" android:orientation="horizontal">
+            android:orientation="horizontal">
             <TextView android:id="@+id/cizgi" android:layout_width="3dp"
-                android:layout_height="match_parent" android:background="@color/amber"
-                android:visibility="gone" />
-            <TextView android:id="@+id/soz" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:paddingLeft="10dp"
-                android:paddingTop="2dp" android:paddingBottom="2dp"
-                android:textSize="16sp" android:textColor="@color/metin" android:textStyle="italic"
-                android:maxLines="4" android:ellipsize="end" />
+                android:layout_height="match_parent" android:background="@color/amber" />
+            <TextView android:id="@+id/soz" style="@style/WidgetSoz"
+                android:textSize="16sp" android:maxLines="3" />
         </LinearLayout>
-    </FrameLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
-        android:orientation="horizontal">
-        <Button android:id="@+id/ekle" style="@style/WidgetDugme" android:text="＋ Ekle" />
-        <Button android:id="@+id/ara" style="@style/WidgetDugme" android:text="Ara" />
-        <Button android:id="@+id/baska" style="@style/WidgetDugme" android:text="Başka" />
     </LinearLayout>
+    <include layout="@layout/iz_widget_dugmeler" />
 </LinearLayout>

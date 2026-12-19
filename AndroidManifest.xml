@@ -16,9 +16,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
         <activity android:name=".EkleEkrani" android:exported="false"
             android:theme="@style/IzDiyalog" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SozEkrani" android:exported="false"
+            android:theme="@style/IzDiyalog" android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
         <activity android:name=".DetayEkrani" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".IzWidget" android:exported="false" android:label="İz">

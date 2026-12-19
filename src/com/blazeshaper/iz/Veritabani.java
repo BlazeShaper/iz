@@ -20,8 +20,12 @@ import java.util.List;
 
 public final class Veritabani extends SQLiteOpenHelper {
     static final String[] TURLER = {"Kitap", "Film", "Dizi", "Oyun", "Podcast", "Diğer"};
-    private static final String SEC = "SELECT i.id,ad,tur,tarih,puan,olusturma,son_gosterim,"
+    private static final String ALANLAR = "SELECT i.id,ad,tur,tarih,puan,olusturma,son_gosterim,";
+    private static final String SEC = ALANLAR
             + "(SELECT metin FROM soz WHERE icerik_id=i.id ORDER BY id LIMIT 1) FROM icerik i ";
+    private static final String AD_SIRASI = " ORDER BY CASE WHEN ad_norm=? THEN 0 "
+            + "WHEN instr(ad_norm,?)=1 THEN 1 WHEN instr(ad_norm,?)>0 THEN 2 ELSE 3 END,"
+            + " tarih DESC,i.id DESC";
 
     public Veritabani(Context ctx) {
         super(ctx.getApplicationContext(), "iz.db", null, 1);
@@ -122,16 +126,24 @@ public final class Veritabani extends SQLiteOpenHelper {
 
     public List<Icerik> ara(String sorgu) {
         String norm = Metin.normalize(sorgu);
-        String kosul = "";
-        String[] args = null;
-        if (!norm.isEmpty()) {
-            kosul = "WHERE ad_norm LIKE ? OR EXISTS (SELECT 1 FROM soz "
-                    + "WHERE icerik_id=i.id AND metin_norm LIKE ?) ";
-            String desen = "%" + norm + "%";
-            args = new String[]{desen, desen};
-        }
+        if (norm.isEmpty()) return listele(SEC + "ORDER BY tarih DESC,i.id DESC", null);
+        // Ad da eşleşse bile kartta varsa sorguyu içeren söz görünsün.
+        return listele(ALANLAR + "(SELECT metin FROM soz WHERE icerik_id=i.id "
+                + "ORDER BY (instr(metin_norm,?)>0) DESC,id LIMIT 1) FROM icerik i "
+                + "WHERE instr(ad_norm,?)>0 OR EXISTS (SELECT 1 FROM soz "
+                + "WHERE icerik_id=i.id AND instr(metin_norm,?)>0)" + AD_SIRASI,
+                new String[]{norm, norm, norm, norm, norm, norm});
+    }
+
+    List<Icerik> benzerAdlar(String norm, long haricId) {
+        // Tam eşleşme için üç öneriye ek olarak bir yer ayır.
+        return listele(SEC + "WHERE i.id<>? AND instr(ad_norm,?)>0" + AD_SIRASI + " LIMIT 4",
+                new String[]{Long.toString(haricId), norm, norm, norm, norm});
+    }
+
+    private List<Icerik> listele(String sql, String[] args) {
         List<Icerik> sonuc = new ArrayList<>();
-        try (Cursor c = getReadableDatabase().rawQuery(SEC + kosul + "ORDER BY tarih DESC,i.id DESC", args)) {
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {
             while (c.moveToNext()) sonuc.add(oku(c));
         }
         return sonuc;
@@ -158,6 +170,17 @@ public final class Veritabani extends SQLiteOpenHelper {
             while (c.moveToNext()) sonuc.add(new Soz(c.getLong(0), id, c.getString(1), c.getString(2)));
         }
         return sonuc;
+    }
+
+    Soz gosterilecekSoz(long id, long sonSoz, boolean ilerle) {
+        // Yenilemede mevcut kimliği, ilerlerken sonrakini seç. Sonda başa dön.
+        String kosul = ilerle ? "id>?" : "id=?";
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id,metin,tarih FROM soz WHERE icerik_id=? ORDER BY ("
+                        + kosul + ") DESC,id LIMIT 1",
+                new String[]{Long.toString(id), Long.toString(sonSoz)})) {
+            return c.moveToFirst() ? new Soz(c.getLong(0), id, c.getString(1), c.getString(2)) : null;
+        }
     }
 
     public List<Aday> adaylar() {

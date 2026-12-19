@@ -6,8 +6,10 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 
+import java.util.Comparator;
 import java.util.List;
 
 public final class DetayEkrani extends Arayuz {
@@ -31,25 +33,32 @@ public final class DetayEkrani extends Arayuz {
         islemler.addView(new android.view.View(this), new LinearLayout.LayoutParams(0, 1, 1));
         islemler.addView(dugme("Düzenle", false, v -> startActivity(
                 new Intent(this, EkleEkrani.class).putExtra("id", id))));
-        Button sil = dugme("Sil", false, v -> sil());
-        sil.setTextColor(KIRMIZI);
-        LinearLayout.LayoutParams bosluk = new LinearLayout.LayoutParams(SAR, SAR);
-        bosluk.leftMargin = dp(10);
-        islemler.addView(sil, bosluk);
+        Button menu = dugme("⋮", false, v -> {
+            PopupMenu secenekler = new PopupMenu(this, v);
+            secenekler.getMenu().add("Sil").setOnMenuItemClickListener(item -> {
+                sil();
+                return true;
+            });
+            secenekler.show();
+        });
+        menu.setContentDescription("Kayıt menüsü");
+        menu.setTextSize(26);
+        menu.setBackgroundColor(ZEMIN);
+        islemler.addView(menu, dp(48), dp(48));
         sayfa.addView(islemler, TAM, SAR);
 
         bilgiler = kart();
-        sayfa.addView(bilgiler, aralik(16));
-        sayfa.addView(baslik("Sözler"), aralik(20));
-        sozler = kutu(true);
-        sayfa.addView(sozler, TAM, SAR);
+        sayfa.addView(bilgiler, aralik(12));
         LinearLayout yeni = kart();
         soz = alan("Yeni sözün", true);
         if (durum != null) soz.setText(durum.getString("taslak"));
         yeni.addView(soz, TAM, SAR);
         ekle = dugme("Söz ekle", true, v -> ekle());
         yeni.addView(ekle, aralik(12));
-        sayfa.addView(yeni, aralik(16));
+        sayfa.addView(yeni, aralik(12));
+        sayfa.addView(baslik("Sözler"), aralik(12));
+        sozler = kutu(true);
+        sayfa.addView(sozler, TAM, SAR);
         tamEkran(kaydir);
     }
 
@@ -78,11 +87,12 @@ public final class DetayEkrani extends Arayuz {
             if (detay.sozler().isEmpty()) {
                 sozler.addView(metin("Henüz söz eklemedin.", 16, IKINCIL), aralik(10));
             }
+            detay.sozler().sort(Comparator.comparing(Soz::tarih).thenComparingLong(Soz::id).reversed());
             for (Soz s : detay.sozler()) {
                 LinearLayout kart = kart();
                 kart.addView(metin(tarih(s.tarih()), 14, IKINCIL));
                 kart.addView(alinti(s.metin()), aralik(8));
-                sozler.addView(kart, aralik(10));
+                sozler.addView(kart, aralik(12));
             }
         }, "Kayıt okunamadı.");
     }

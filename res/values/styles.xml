@@ -3,7 +3,8 @@
     <color name="kart">#1C2030</color>
     <color name="amber">#E8B04B</color>
     <color name="metin">#EDEFF5</color>
-    <color name="ikincil">#9AA3B5</color>
+    <color name="ikincil">#B8C1D3</color>
+    <color name="kirmizi">#FF8585</color>
 
     <style name="IzTema" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/zemin</item>
@@ -22,6 +23,49 @@
         <item name="android:textColorPrimary">@color/metin</item>
         <item name="android:textColorSecondary">@color/ikincil</item>
     </style>
+    <string name="widget_aciklama">Kayıtlarını ve sözlerini hatırla, arama yap veya yeni bir kayıt ekle.</string>
+
+    <style name="WidgetKart">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/widget_bg</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+    </style>
+
+    <style name="WidgetBilgi">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/ikincil</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="WidgetAd" parent="WidgetBilgi">
+        <item name="android:text">Henüz kayıt yok</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/metin</item>
+    </style>
+
+    <style name="WidgetSoz" parent="WidgetBilgi">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingLeft">10dp</item>
+        <item name="android:textStyle">italic</item>
+        <item name="android:textColor">@color/metin</item>
+    </style>
+
+    <style name="WidgetSozKutu">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
     <style name="WidgetDugme" parent="@android:style/Widget.Material.Button.Borderless">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>

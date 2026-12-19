@@ -41,6 +41,7 @@ public final class AnaEkran extends Arayuz {
     private final Kartlar kartlar = new Kartlar();
     private EditText arama;
     private TextView sayac, bos;
+    private Button temizle, adlaEkle;
     private ListView liste;
     private int istek;
 
@@ -62,29 +63,46 @@ public final class AnaEkran extends Arayuz {
         ust.addView(menu, dp(48), dp(48));
         sayfa.addView(ust, TAM, SAR);
 
+        LinearLayout aramaKutusu = kutu(false);
+        aramaKutusu.setBackground(zemin(KART, 24));
         arama = alan("Ad veya söz ara", false);
-        arama.setBackground(zemin(KART, 24));
+        arama.setBackgroundColor(0);
         arama.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        arama.setText(durum == null ? "" : durum.getString("sorgu", ""));
+        arama.setText(durum == null ? paylasilan(getIntent()) : durum.getString("sorgu", ""));
         arama.setSelection(arama.length());
+        aramaKutusu.addView(arama, new LinearLayout.LayoutParams(0, TAM, 1));
+        temizle = dugme("✕", false, v -> arama.setText(""));
+        temizle.setContentDescription("Aramayı temizle");
+        temizle.setBackgroundColor(0);
+        temizle.setVisibility(arama.length() == 0 ? View.GONE : View.VISIBLE);
+        aramaKutusu.addView(temizle, dp(48), dp(48));
         izle(arama, this::ara);
-        sayfa.addView(arama, TAM, dp(56));
+        sayfa.addView(aramaKutusu, TAM, dp(56));
         sayac = metin("", 14, IKINCIL);
         sayfa.addView(sayac, aralik(12));
 
         FrameLayout govde = new FrameLayout(this);
         sayfa.addView(govde, new LinearLayout.LayoutParams(TAM, 0, 1));
+        LinearLayout bosDurum = kutu(true);
+        bosDurum.setGravity(Gravity.CENTER);
+        bosDurum.setPadding(dp(12), 0, dp(12), dp(80));
         bos = metin("", 16, IKINCIL);
-        bos.setPadding(dp(12), 0, dp(12), dp(80));
         bos.setGravity(Gravity.CENTER);
-        govde.addView(bos, TAM, TAM);
+        bosDurum.addView(bos, TAM, SAR);
+        adlaEkle = dugme("", true, v -> startActivity(new Intent(this, EkleEkrani.class)
+                .putExtra("ad", arama.getText().toString().trim())));
+        adlaEkle.setMaxLines(2);
+        adlaEkle.setEllipsize(TextUtils.TruncateAt.END);
+        adlaEkle.setVisibility(View.GONE);
+        bosDurum.addView(adlaEkle, aralik(12));
+        govde.addView(bosDurum, TAM, TAM);
         liste = new ListView(this);
         liste.setDivider(new ColorDrawable(ZEMIN));
-        liste.setDividerHeight(dp(10));
-        liste.setPadding(0, dp(10), 0, dp(104));
+        liste.setDividerHeight(dp(12));
+        liste.setPadding(0, dp(12), 0, dp(104));
         liste.setClipToPadding(false);
         liste.setAdapter(kartlar);
-        liste.setEmptyView(bos);
+        liste.setEmptyView(bosDurum);
         liste.setOnItemClickListener((p, v, sira, id) -> detay(id));
         govde.addView(liste, TAM, TAM);
 
@@ -112,6 +130,24 @@ public final class AnaEkran extends Arayuz {
         }
     }
 
+    private static String paylasilan(Intent intent) {
+        if (!Intent.ACTION_SEND.equals(intent.getAction()) || !"text/plain".equals(intent.getType())) return "";
+        CharSequence veri = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (veri == null) return "";
+        String metin = veri.toString();
+        int son = metin.offsetByCodePoints(0, Math.min(120, metin.codePointCount(0, metin.length())));
+        return metin.substring(0, son).replaceAll("[\\s\\p{Z}\\u0085]+", " ").trim();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            arama.setText(paylasilan(intent));
+            arama.setSelection(arama.length());
+        }
+    }
+
     @Override protected void onSaveInstanceState(Bundle durum) {
         super.onSaveInstanceState(durum);
         durum.putString("sorgu", arama.getText().toString());
@@ -123,6 +159,8 @@ public final class AnaEkran extends Arayuz {
     }
 
     private void ara(String sorgu) {
+        temizle.setVisibility(sorgu.isEmpty() ? View.GONE : View.VISIBLE);
+        adlaEkle.setVisibility(View.GONE);
         int sira = ++istek;
         String q = sorgu.trim();
         calistir(() -> db.ara(q), sonuc -> {
@@ -130,7 +168,11 @@ public final class AnaEkran extends Arayuz {
             sayac.setText(sonuc.isEmpty() ? "" : sonuc.size() + " kayıt");
             sayac.setVisibility(sonuc.isEmpty() ? View.GONE : View.VISIBLE);
             bos.setText(q.isEmpty() ? "Henüz bir şey kaydetmedin.\nOkuduğun, izlediğin ilk şeyi + ile ekle."
-                    : "“" + q + "” kayıtlı değil — demek ki ilk kez tüketeceksin.");
+                    : "Kayıt bulunamadı");
+            if (sonuc.isEmpty() && !q.isEmpty()) {
+                adlaEkle.setText("“" + q + "” adıyla ekle");
+                adlaEkle.setVisibility(View.VISIBLE);
+            }
             kartlar.veriler = sonuc;
             kartlar.notifyDataSetChanged();
             liste.setSelection(0);
@@ -148,17 +190,19 @@ public final class AnaEkran extends Arayuz {
             LinearLayout kart = (LinearLayout) onceki;
             if (kart == null) {
                 kart = kart();
-                kart.addView(baslik(""), TAM, SAR);
+                TextView ad = baslik("");
+                ad.setTextSize(18);
+                kart.addView(ad, TAM, SAR);
                 kart.addView(metin("", 14, IKINCIL), aralik(4));
                 LinearLayout soz = alinti("");
                 TextView yazi = (TextView) soz.getChildAt(1);
-                yazi.setMaxLines(3);
+                yazi.setMaxLines(2);
                 yazi.setEllipsize(TextUtils.TruncateAt.END);
                 kart.addView(soz, aralik(12));
             }
             Icerik i = getItem(sira);
             ((TextView) kart.getChildAt(0)).setText(i.ad());
-            ((TextView) kart.getChildAt(1)).setText(bilgi(i));
+            ((TextView) kart.getChildAt(1)).setText(turTarih(i));
             LinearLayout soz = (LinearLayout) kart.getChildAt(2);
             soz.setVisibility(i.ilkSoz() == null ? View.GONE : View.VISIBLE);
             ((TextView) soz.getChildAt(1)).setText(i.ilkSoz());

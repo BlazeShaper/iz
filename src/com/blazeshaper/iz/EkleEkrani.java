@@ -2,6 +2,7 @@ package com.blazeshaper.iz;
 
 import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -25,6 +26,8 @@ public final class EkleEkrani extends Arayuz {
     private RatingBar puan;
     private Button tarihSec, kaydet;
     private TextView uyari;
+    private LinearLayout benzerler, ayrintilar;
+    private Button ayrintiDugmesi;
     private int istek;
 
     @Override protected void onCreate(Bundle durum) {
@@ -44,18 +47,22 @@ public final class EkleEkrani extends Arayuz {
     }
 
     private void form(Icerik i, Bundle durum) {
+        LinearLayout pencere = kutu(true);
+        pencere.setPadding(dp(16), dp(16), dp(16), dp(16));
         ScrollView kaydir = new ScrollView(this);
+        pencere.addView(kaydir, new LinearLayout.LayoutParams(TAM, SAR, 1));
         LinearLayout icerik = kutu(true);
-        icerik.setPadding(dp(16), dp(16), dp(16), dp(16));
         kaydir.addView(icerik, TAM, SAR);
         icerik.addView(baslik(id < 0 ? "İçerik ekle" : "İçeriği düzenle"));
 
         ad = alan("İçeriğin adı", false);
-        icerik.addView(ad, aralik(16));
+        icerik.addView(ad, aralik(12));
         uyari = metin("", 15, KIRMIZI);
         uyari.setMinHeight(dp(48));
         uyari.setVisibility(View.GONE);
         icerik.addView(uyari, aralik(6));
+        benzerler = kutu(true);
+        icerik.addView(benzerler, TAM, SAR);
 
         icerik.addView(metin("Tür", 14, IKINCIL), aralik(12));
         tur = new Spinner(this);
@@ -64,10 +71,19 @@ public final class EkleEkrani extends Arayuz {
         turler.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         tur.setAdapter(turler);
         icerik.addView(tur, TAM, dp(48));
+        soz = alan(id < 0 ? "Sende ne kaldı? (isteğe bağlı)" : "Yeni söz ekle (isteğe bağlı)", true);
+        LinearLayout.LayoutParams sozBoyutu = aralik(12);
+        sozBoyutu.height = dp(96);
+        icerik.addView(soz, sozBoyutu);
+        ayrintilar = kutu(true);
+        ayrintiDugmesi = dugme("", false, v -> ayrintiGoster(ayrintilar.getVisibility() != View.VISIBLE));
+        icerik.addView(ayrintiDugmesi, aralik(12));
+        icerik.addView(ayrintilar, TAM, SAR);
+        ayrintiGoster(durum != null && durum.getBoolean("ayrintilar"));
         gun = i == null ? LocalDate.now() : LocalDate.parse(i.tarih());
         tarihSec = dugme("", false, v -> tarihSec());
         tarihSec.setBackground(zemin(ZEMIN, 16));
-        icerik.addView(tarihSec, aralik(6));
+        ayrintilar.addView(tarihSec, aralik(6));
 
         LinearLayout satir = kutu(false);
         satir.addView(metin("Puan", 14, IKINCIL), new LinearLayout.LayoutParams(0, SAR, 1));
@@ -77,16 +93,14 @@ public final class EkleEkrani extends Arayuz {
         puan.setMinimumHeight(dp(48));
         puan.setContentDescription("Beş üzerinden puan");
         satir.addView(dugme("Sıfırla", false, v -> puan.setRating(0)));
-        icerik.addView(satir, aralik(4));
-        icerik.addView(puan, SAR, SAR);
-        soz = alan(id < 0 ? "Sözün (isteğe bağlı)" : "Yeni söz ekle (isteğe bağlı)", true);
-        icerik.addView(soz, aralik(12));
+        ayrintilar.addView(satir, aralik(4));
+        ayrintilar.addView(puan, SAR, SAR);
 
         LinearLayout islemler = kutu(false);
         islemler.addView(dugme("Vazgeç", false, v -> finish()), new LinearLayout.LayoutParams(0, SAR, 1));
         kaydet = dugme("Kaydet", true, v -> kaydet());
         islemler.addView(kaydet, new LinearLayout.LayoutParams(0, SAR, 1));
-        icerik.addView(islemler, aralik(16));
+        pencere.addView(islemler, aralik(12));
 
         izle(ad, this::kontrol);
         if (durum != null) {
@@ -99,10 +113,12 @@ public final class EkleEkrani extends Arayuz {
             ad.setText(i.ad());
             tur.setSelection(Arrays.asList(Veritabani.TURLER).indexOf(i.tur()));
             puan.setRating(i.puan());
+        } else if (getIntent().hasExtra("ad")) {
+            ad.setText(getIntent().getStringExtra("ad"));
         }
         tarihYaz();
         ad.setSelection(ad.length());
-        setContentView(kaydir);
+        setContentView(pencere);
         getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * .94f), SAR);
     }
 
@@ -113,7 +129,13 @@ public final class EkleEkrani extends Arayuz {
         durum.putInt("tur", tur.getSelectedItemPosition());
         durum.putString("gun", gun.toString());
         durum.putFloat("puan", puan.getRating());
+        durum.putBoolean("ayrintilar", ayrintilar.getVisibility() == View.VISIBLE);
         durum.putString("soz", soz.getText().toString());
+    }
+
+    private void ayrintiGoster(boolean acik) {
+        ayrintilar.setVisibility(acik ? View.VISIBLE : View.GONE);
+        ayrintiDugmesi.setText(acik ? "Ayrıntılar ▴" : "Ayrıntılar ▾");
     }
 
     private void tarihYaz() {
@@ -130,13 +152,25 @@ public final class EkleEkrani extends Arayuz {
     private void kontrol(String isim) {
         int sira = ++istek;
         uyari.setVisibility(View.GONE);
-        if (Metin.normalize(isim).isEmpty()) return;
-        calistir(() -> db.adaGoreBul(isim), mevcut -> {
-            if (istek != sira || mevcut == null || mevcut.id() == id) return;
-            uyari.setText("Bunu zaten kaydetmişsin (" + tarih(mevcut.tarih())
-                    + ") — sözünü görmek için dokun");
-            uyari.setVisibility(View.VISIBLE);
-            uyari.setOnClickListener(v -> detay(mevcut.id()));
+        benzerler.removeAllViews();
+        String norm = Metin.normalize(isim);
+        if (norm.isEmpty()) return;
+        calistir(() -> db.benzerAdlar(norm, id), sonuc -> {
+            if (istek != sira) return;
+            for (Icerik mevcut : sonuc) {
+                if (Metin.normalize(mevcut.ad()).equals(norm)) {
+                    uyari.setText("Bunu zaten kaydetmişsin (" + tarih(mevcut.tarih())
+                            + ") — sözünü görmek için dokun");
+                    uyari.setVisibility(View.VISIBLE);
+                    uyari.setOnClickListener(v -> detay(mevcut.id()));
+                } else if (benzerler.getChildCount() < 3) {
+                    TextView benzer = metin(mevcut.ad() + " · " + tarih(mevcut.tarih()), 15, AMBER);
+                    benzer.setMinHeight(dp(48));
+                    benzer.setGravity(Gravity.CENTER_VERTICAL);
+                    benzer.setOnClickListener(v -> detay(mevcut.id()));
+                    benzerler.addView(benzer, TAM, SAR);
+                }
+            }
         }, "Kayıt kontrol edilemedi.");
     }
 

@@ -1,0 +1,21 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kart" style="@style/WidgetKart">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/ad" style="@style/WidgetAd"
+            android:layout_width="0dp" android:layout_weight="1" android:textSize="16sp" />
+        <TextView android:id="@+id/bilgi" style="@style/WidgetBilgi"
+            android:layout_width="wrap_content" android:layout_marginStart="6dp"
+            android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout style="@style/WidgetSozKutu">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/cizgi" android:layout_width="3dp"
+                android:layout_height="match_parent" android:background="@color/amber" />
+            <TextView android:id="@+id/soz" style="@style/WidgetSoz"
+                android:textSize="14sp" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+    <include layout="@layout/iz_widget_dugmeler" />
+</LinearLayout>

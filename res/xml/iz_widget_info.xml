@@ -3,4 +3,5 @@
     android:targetCellWidth="4" android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:initialLayout="@layout/iz_widget" android:previewLayout="@layout/iz_widget" />
+    android:description="@string/widget_aciklama"
+    android:initialLayout="@layout/iz_widget_dar" android:previewLayout="@layout/iz_widget_dar" />

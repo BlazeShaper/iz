@@ -11,7 +11,7 @@ public final class AlarmAlici extends BroadcastReceiver {
         PendingResult sonuc = goAsync();
         IzUygulama.ISLER.execute(() -> {
             try {
-                if (alarm) Hatirlatici.guncelle(ctx, true);
+                if (alarm) Hatirlatici.alarm(ctx);
                 else Hatirlatici.yenile(ctx);
             } finally {
                 sonuc.finish();

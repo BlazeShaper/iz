@@ -34,6 +34,15 @@ public final class CekirdekTest {
         esit(1L, Secici.sec(List.of(sozlu, sozsuz), 2));
         esit(2L, Secici.sec(List.of(sozlu), 2));
 
+        Aday bekleyen = new Aday(7, false, 20, "2022-01-01");
+        esit(7L, Secici.sec(List.of(yeni, bekleyen, sozlu), -1, true));
+        esit(1L, Secici.sec(List.of(bekleyen, yeni, sozsuz), -1, true));
+        esit(5L, Secici.sec(List.of(sozlu, onceki, eski), -1, true));
+        esit(7L, Secici.sec(List.of(sozsuz, yeni, bekleyen), 1, true));
+        esit(3L, Secici.sec(List.of(sozsuz, yeni, sozlu), 1, true));
+        esit(1L, Secici.sec(List.of(sozsuz), 1, true));
+        esit(-1L, Secici.sec(List.of(), -1, true));
+
         LocalDate gun = LocalDate.of(2026, 12, 31);
         esit(gun.atTime(9, 0), Zamanlama.sonraki(gun.atTime(8, 59)));
         esit(gun.atTime(13, 0), Zamanlama.sonraki(gun.atTime(9, 0)));

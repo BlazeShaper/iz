@@ -31,8 +31,7 @@ import java.util.function.Consumer;
 abstract class Arayuz extends Activity {
     static final int TAM = ViewGroup.LayoutParams.MATCH_PARENT;
     static final int SAR = ViewGroup.LayoutParams.WRAP_CONTENT;
-    static final int ZEMIN = 0xff12141a, KART = 0xff1c2030, AMBER = 0xffe8b04b;
-    static final int METIN = 0xffedeff5, IKINCIL = 0xff9aa3b5, KIRMIZI = 0xffff8585;
+    int ZEMIN, KART, AMBER, METIN, IKINCIL, KIRMIZI;
     private static final DateTimeFormatter GUN = DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ROOT);
     Veritabani db;
 
@@ -44,6 +43,12 @@ abstract class Arayuz extends Activity {
 
     @Override protected void onCreate(Bundle durum) {
         super.onCreate(durum);
+        ZEMIN = getColor(R.color.zemin);
+        KART = getColor(R.color.kart);
+        AMBER = getColor(R.color.amber);
+        METIN = getColor(R.color.metin);
+        IKINCIL = getColor(R.color.ikincil);
+        KIRMIZI = getColor(R.color.kirmizi);
         db = IzUygulama.db(this);
         Zamanlayici.kur(this);
     }
@@ -65,8 +70,12 @@ abstract class Arayuz extends Activity {
         return LocalDate.parse(iso).format(GUN);
     }
 
+    static String turTarih(Icerik i) {
+        return i.tur() + " · " + tarih(i.tarih());
+    }
+
     static String bilgi(Icerik i) {
-        return i.tur() + " · " + tarih(i.tarih()) + (i.puan() > 0 ? " · ★ " + i.puan() + "/5" : "");
+        return turTarih(i) + (i.puan() > 0 ? " · ★ " + i.puan() + "/5" : "");
     }
 
     int dp(int deger) {
@@ -120,8 +129,8 @@ abstract class Arayuz extends Activity {
         cizgi.setBackgroundColor(AMBER);
         satir.addView(cizgi, dp(3), TAM);
         TextView v = metin(yazi, 16, METIN);
-        v.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
         v.setPadding(dp(12), 0, 0, 0);
+        v.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
         satir.addView(v, TAM, SAR);
         return satir;
     }
