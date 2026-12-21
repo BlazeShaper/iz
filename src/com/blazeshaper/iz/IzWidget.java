@@ -115,7 +115,7 @@ public final class IzWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.ad, i == null ? "Henüz kayıt yok" : i.ad());
         v.setTextViewText(R.id.bilgi, i == null ? "" : Arayuz.bilgi(i));
         v.setTextViewText(R.id.soz, i == null ? "Okuduğun, izlediğin ilk şeyi Ekle ile kaydet" : sozsuz ? "＋ Söz ekle" : soz);
-        v.setTextColor(R.id.soz, ctx.getColor(sozsuz ? R.color.amber : R.color.metin));
+        v.setTextColor(R.id.soz, ctx.getColor(sozsuz ? R.color.yesil : R.color.metin));
         v.setViewVisibility(R.id.cizgi, i == null || sozsuz ? android.view.View.GONE : android.view.View.VISIBLE);
         return v;
     }

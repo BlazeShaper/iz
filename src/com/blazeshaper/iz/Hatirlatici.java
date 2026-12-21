@@ -74,7 +74,7 @@ public final class Hatirlatici {
         String metin = soz == null ? bilgi : soz;
         Notification bildirim = new Notification.Builder(ctx, IzUygulama.KANAL)
                 .setSmallIcon(R.drawable.ic_hatirlatma)
-                .setColor(ctx.getColor(R.color.amber))
+                .setColor(ctx.getColor(R.color.yesil))
                 .setContentTitle(i.ad()).setContentText(metin)
                 .setStyle(new Notification.BigTextStyle().bigText(metin))
                 .setSubText(soz == null ? "Bugün hatırla" : bilgi)

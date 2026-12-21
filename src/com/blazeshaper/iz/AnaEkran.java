@@ -55,7 +55,7 @@ public final class AnaEkran extends Arayuz {
 
         LinearLayout ust = kutu(false);
         TextView marka = baslik("İz");
-        marka.setTextColor(AMBER);
+        marka.setTextColor(METIN);
         ust.addView(marka, new LinearLayout.LayoutParams(0, SAR, 1));
         Button menu = dugme("⋮", false, this::menuAc);
         menu.setTextSize(26);
@@ -108,7 +108,7 @@ public final class AnaEkran extends Arayuz {
         govde.addView(liste, TAM, TAM);
 
         Button fab = dugme("+", true, v -> startActivity(new Intent(this, EkleEkrani.class)));
-        fab.setBackground(zemin(AMBER, 32));
+        fab.setBackground(zemin(YESIL, 32));
         fab.setContentDescription("İçerik ekle");
         fab.setTextSize(32);
         fab.setElevation(dp(6));

@@ -8,6 +8,8 @@ import android.graphics.ImageFormat;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Point;
+import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
@@ -15,6 +17,7 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.params.MeteringRectangle;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
 import android.media.ImageReader;
@@ -56,8 +59,11 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         onizleme = new TextureView(this);
         onizleme.setSurfaceTextureListener(this);
         kok.addView(onizleme, TAM, TAM);
+        onizleme.setOnClickListener(v -> {
+            if (etkin != null) etkin.odakla();
+        });
 
-        TextView ipucu = metin("Kitabın arkasındaki barkodu çerçeveye getir", 16, METIN);
+        TextView ipucu = metin("Barkodu çerçeveye getir\nNet değilse ekrana dokun", 16, METIN);
         ipucu.setGravity(Gravity.CENTER);
         ipucu.setPadding(dp(20), dp(8), dp(20), dp(8));
         kok.addView(new View(this) {
@@ -79,7 +85,7 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
                 tuval.restore();
                 boya.setStyle(Paint.Style.STROKE);
                 boya.setStrokeWidth(dp(3));
-                boya.setColor(AMBER);
+                boya.setColor(METIN);
                 tuval.drawPath(maske, boya);
             }
         }, TAM, TAM);
@@ -155,16 +161,16 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         etkin = null;
         if (eski != null) eski.kapat();
         fener.setEnabled(false);
-        fener.setBackground(zemin(KART, 16));
-        fener.setTextColor(AMBER);
+        fener.setBackground(zemin(DUGME, 16));
+        fener.setTextColor(METIN);
     }
 
-    private static Size enYakin(Size[] boyutlar) {
+    private static Size enYakin(Size[] boyutlar, int en, int boy) {
         Size secilen = null;
         double enIyi = Double.MAX_VALUE;
         if (boyutlar != null) {
             for (Size boyut : boyutlar) {
-                double uzaklik = Math.hypot(boyut.getWidth() - 1280, boyut.getHeight() - 720);
+                double uzaklik = Math.hypot(boyut.getWidth() - en, boyut.getHeight() - boy);
                 if (uzaklik < enIyi) {
                     enIyi = uzaklik;
                     secilen = boyut;
@@ -187,11 +193,16 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         private Surface yuzey;
         private Size boyut;
         private int sensorAci;
-        private boolean flasVar, fenerAcik, surekliOdak;
+        private boolean flasVar, fenerAcik, surekliOdak, otoOdak;
+        private MeteringRectangle[] odakBolgesi, isikBolgesi;
         private volatile boolean mesgul;
         private byte[] parlaklik;
-        private String onceki;
+        // Son okunan kodlar ve zamanları: aynı kod kısa sürede iki kez okununca kabul et.
+        private final String[] sonKodlar = new String[4];
+        private final long[] sonZamanlar = new long[4];
+        private int sonSira;
         private long sonUyari;
+        private final Runnable surekliyeDon = this::surekliOdakla;
 
         void ac() {
             try {
@@ -202,15 +213,33 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
                             .equals(bilgi.get(CameraCharacteristics.LENS_FACING))) continue;
                     StreamConfigurationMap harita = bilgi.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
                     if (harita == null) continue;
-                    boyut = enYakin(harita.getOutputSizes(SurfaceTexture.class));
-                    Size yuv = enYakin(harita.getOutputSizes(ImageFormat.YUV_420_888));
+                    boyut = enYakin(harita.getOutputSizes(SurfaceTexture.class), 1280, 720);
+                    // Çözücü için 1080p'ye kadar: küçük ve uzak barkodlarda çizgi başına daha çok piksel.
+                    // Garantili akış birleşimini aşmamak için ekran çözünürlüğünü geçme.
+                    Point ekran = new Point();
+                    getWindowManager().getDefaultDisplay().getRealSize(ekran);
+                    int uzun = Math.min(1920, Math.max(ekran.x, ekran.y));
+                    int kisa = Math.min(1080, Math.min(ekran.x, ekran.y));
+                    Size yuv = enYakin(harita.getOutputSizes(ImageFormat.YUV_420_888), uzun, kisa);
                     sensorAci = bilgi.get(CameraCharacteristics.SENSOR_ORIENTATION);
                     flasVar = Boolean.TRUE.equals(bilgi.get(CameraCharacteristics.FLASH_INFO_AVAILABLE));
                     int[] modlar = bilgi.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
                     if (modlar != null) {
                         for (int mod : modlar) {
                             if (mod == CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE) surekliOdak = true;
+                            if (mod == CaptureRequest.CONTROL_AF_MODE_AUTO) otoOdak = true;
                         }
+                    }
+                    // Odağı ve pozlamayı çerçevenin olduğu merkeze ver, arka plana değil.
+                    Rect dizi = bilgi.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+                    if (dizi != null) {
+                        MeteringRectangle[] merkez = {new MeteringRectangle(
+                                dizi.left + dizi.width() * 3 / 10, dizi.top + dizi.height() * 3 / 10,
+                                dizi.width() * 2 / 5, dizi.height() * 2 / 5, MeteringRectangle.METERING_WEIGHT_MAX)};
+                        Integer af = bilgi.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AF);
+                        Integer ae = bilgi.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AE);
+                        if (af != null && af > 0) odakBolgesi = merkez;
+                        if (ae != null && ae > 0) isikBolgesi = merkez;
                     }
                     olcekle();
                     SurfaceTexture doku = onizleme.getSurfaceTexture();
@@ -257,7 +286,11 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
                 istek.addTarget(okuyucu.getSurface());
                 if (surekliOdak) {
                     istek.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE);
+                } else if (otoOdak) {
+                    istek.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO);
                 }
+                if (odakBolgesi != null) istek.set(CaptureRequest.CONTROL_AF_REGIONS, odakBolgesi);
+                if (isikBolgesi != null) istek.set(CaptureRequest.CONTROL_AE_REGIONS, isikBolgesi);
                 kamera.createCaptureSession(Arrays.asList(yuzey, okuyucu.getSurface()),
                         new CameraCaptureSession.StateCallback() {
                             @Override public void onConfigured(CameraCaptureSession yeni) {
@@ -268,6 +301,8 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
                                 oturum = yeni;
                                 fener.setEnabled(flasVar);
                                 onizle();
+                                // Sürekli odak yoksa ilk odağı kendimiz başlat.
+                                if (!surekliOdak) odakla();
                             }
 
                             @Override public void onConfigureFailed(CameraCaptureSession yeni) {
@@ -292,9 +327,43 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         void fenerDegistir() {
             if (oturum == null || !flasVar) return;
             fenerAcik = !fenerAcik;
-            fener.setBackground(zemin(fenerAcik ? AMBER : KART, 16));
-            fener.setTextColor(fenerAcik ? ZEMIN : AMBER);
+            fener.setBackground(zemin(fenerAcik ? METIN : DUGME, 16));
+            fener.setTextColor(fenerAcik ? ZEMIN : METIN);
             onizle();
+        }
+
+        /** Dokununca ya da sürekli odak yoksa: odağı merkezde yeniden ara, sonra sürekli odağa dön. */
+        void odakla() {
+            if (oturum == null || etkin != this || !otoOdak) return;
+            try {
+                istek.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO);
+                istek.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START);
+                oturum.capture(istek.build(), null, ana);
+                istek.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_IDLE);
+                onizle();
+                ana.removeCallbacks(surekliyeDon);
+                ana.postDelayed(surekliyeDon, surekliOdak ? 3000 : 2500);
+            } catch (CameraAccessException | RuntimeException e) {
+                hata();
+            }
+        }
+
+        private void surekliOdakla() {
+            if (oturum == null || etkin != this) return;
+            if (!surekliOdak) {
+                // Sürekli odak desteklenmiyorsa barkod okunana kadar aralıklarla yeniden odakla.
+                odakla();
+                return;
+            }
+            try {
+                istek.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_CANCEL);
+                oturum.capture(istek.build(), null, ana);
+                istek.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_IDLE);
+                istek.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE);
+                onizle();
+            } catch (CameraAccessException | RuntimeException e) {
+                hata();
+            }
         }
 
         private void onizle() {
@@ -328,7 +397,7 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
             try {
                 if (etkin != this) return;
                 String kod = Ean13.goruntuCoz(parlaklik, en, boy, adim);
-                if (kod != null && kod.equals(onceki)) {
+                if (kod != null && dogrulandi(kod)) {
                     if (Ean13.kitapMi(kod)) {
                         ana.post(() -> kabul(kod));
                     } else {
@@ -342,12 +411,23 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
                         }
                     }
                 }
-                onceki = kod;
             } catch (RuntimeException e) {
                 ana.post(this::hata);
             } finally {
                 mesgul = false;
             }
+        }
+
+        /** Aynı kod son 1,5 sn içinde bir kez daha okunduysa doğru kabul et; arada boş kareler olabilir. */
+        private boolean dogrulandi(String kod) {
+            long simdi = SystemClock.elapsedRealtime();
+            for (int i = 0; i < sonKodlar.length; i++) {
+                if (kod.equals(sonKodlar[i]) && simdi - sonZamanlar[i] <= 1500) return true;
+            }
+            sonKodlar[sonSira] = kod;
+            sonZamanlar[sonSira] = simdi;
+            sonSira = (sonSira + 1) % sonKodlar.length;
+            return false;
         }
 
         private void kabul(String kod) {
@@ -372,6 +452,7 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         }
 
         void kapat() {
+            ana.removeCallbacks(surekliyeDon);
             kapatKaynak(oturum);
             kapatKaynak(kamera);
             // Kopyalama bitmeden ImageReader'ın tamponlarını serbest bırakma.

@@ -22,35 +22,64 @@ public final class Ean13 {
 
     public static String satirCoz(int[] parlaklik, int bas, int son) {
         if (parlaklik == null || bas < 0 || son > parlaklik.length || son - bas < 95) return null;
-        return new Tarama(son - bas).coz(parlaklik, bas, son);
+        return new Tarama(son - bas, 32).coz(parlaklik, bas, son);
     }
 
+    /** Kareyi merkezden dışa doğru yatay ve dikey çizgilerle tarar. */
     public static String goruntuCoz(byte[] y, int genislik, int yukseklik, int satirAdimi) {
-        if (y == null || genislik <= 0 || yukseklik <= 0 || satirAdimi < genislik
+        if (y == null || genislik < 3 || yukseklik < 3 || satirAdimi < genislik
                 || (long) (yukseklik - 1) * satirAdimi + genislik > y.length) return null;
-        int[] cizgi = new int[Math.max(genislik, yukseklik)];
-        Tarama tarama = new Tarama(cizgi.length);
-        for (int i = 0; i < 24; i++) {
+        int boy = Math.max(genislik, yukseklik);
+        int[] cizgi = new int[boy], keskin = new int[boy];
+        // Çizgiler komşu üç pikselin 1-2-1 ortalaması (0..1020); eşik 4 katı.
+        Tarama tarama = new Tarama(boy, 80);
+        for (int i = 0; i < CIZGI; i++) {
             // Merkezden başlayarak iki yana eşit adımlarla açıl.
             int fark = i % 2 == 0 ? -i / 2 : (i + 1) / 2;
-            int satir = yukseklik / 2 + fark * (yukseklik / 40);
-            int sutun = genislik / 2 + fark * (genislik / 40);
-            for (int x = 0; x < genislik; x++) cizgi[x] = y[satir * satirAdimi + x] & 0xff;
-            String kod = tarama.coz(cizgi, 0, genislik);
+            int satir = sinirla(yukseklik / 2 + fark * yukseklik / (CIZGI + 16), yukseklik);
+            int sutun = sinirla(genislik / 2 + fark * genislik / (CIZGI + 16), genislik);
+            int ust = (satir - 1) * satirAdimi, orta = ust + satirAdimi, alt = orta + satirAdimi;
+            for (int x = 0; x < genislik; x++) {
+                cizgi[x] = (y[ust + x] & 0xff) + 2 * (y[orta + x] & 0xff) + (y[alt + x] & 0xff);
+            }
+            String kod = dene(tarama, cizgi, keskin, genislik);
             if (kod != null) return kod;
-            for (int j = 0; j < yukseklik; j++) cizgi[j] = y[j * satirAdimi + sutun] & 0xff;
-            kod = tarama.coz(cizgi, 0, yukseklik);
+            for (int j = 0, k = sutun; j < yukseklik; j++, k += satirAdimi) {
+                cizgi[j] = (y[k - 1] & 0xff) + 2 * (y[k] & 0xff) + (y[k + 1] & 0xff);
+            }
+            kod = dene(tarama, cizgi, keskin, yukseklik);
             if (kod != null) return kod;
         }
         return null;
+    }
+
+    private static final int CIZGI = 40;
+
+    private static int sinirla(int deger, int boy) {
+        return Math.max(1, Math.min(boy - 2, deger));
+    }
+
+    /** Önce olduğu gibi, olmazsa iki ölçekte keskinleştirip dene: odak kaçınca ince çizgiler geri gelir. */
+    private static String dene(Tarama tarama, int[] cizgi, int[] keskin, int n) {
+        String kod = tarama.coz(cizgi, 0, n);
+        for (int r = 1; kod == null && r <= 2; r++) {
+            for (int i = 0; i < n; i++) {
+                int sol = cizgi[Math.max(0, i - r)], sag = cizgi[Math.min(n - 1, i + r)];
+                keskin[i] = 3 * cizgi[i] - sol - sag;
+            }
+            kod = tarama.coz(keskin, 0, n);
+        }
+        return kod;
     }
 
     /** Aynı karedeki bütün satır ve sütunlar için tamponları tekrar kullan. */
     private static final class Tarama {
         private final int[] alt, ust;
         private final float[] kosu;
+        private final int esik;
 
-        Tarama(int boy) {
+        Tarama(int boy, int esik) {
+            this.esik = esik;
             alt = new int[boy];
             ust = new int[boy];
             kosu = new float[boy + 1];
@@ -75,7 +104,7 @@ public final class Ean13 {
                 while (ust[c] < i - yari) c++;
                 int min = p[alt[a]], max = p[ust[c]];
                 float fark = p[i] - (min + max) * .5f;
-                boolean bar = max - min >= 32 && fark < 0;
+                boolean bar = max - min >= esik && fark < 0;
                 if (bar != siyah) {
                     // Eşik geçişini iki piksel arasında kestir. Tek indeksler siyah koşular.
                     float x = i;

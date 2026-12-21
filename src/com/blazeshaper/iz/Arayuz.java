@@ -37,7 +37,7 @@ abstract class Arayuz extends Activity {
     private static final int KAPAK_SEC = 20;
     static final int TAM = ViewGroup.LayoutParams.MATCH_PARENT;
     static final int SAR = ViewGroup.LayoutParams.WRAP_CONTENT;
-    int ZEMIN, KART, AMBER, METIN, IKINCIL, KIRMIZI;
+    int ZEMIN, KART, DUGME, YESIL, METIN, IKINCIL, KIRMIZI;
     private static final DateTimeFormatter GUN = DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ROOT);
     Veritabani db;
 
@@ -51,7 +51,8 @@ abstract class Arayuz extends Activity {
         super.onCreate(durum);
         ZEMIN = getColor(R.color.zemin);
         KART = getColor(R.color.kart);
-        AMBER = getColor(R.color.amber);
+        DUGME = getColor(R.color.dugme);
+        YESIL = getColor(R.color.yesil);
         METIN = getColor(R.color.metin);
         IKINCIL = getColor(R.color.ikincil);
         KIRMIZI = getColor(R.color.kirmizi);
@@ -132,7 +133,7 @@ abstract class Arayuz extends Activity {
     LinearLayout alinti(String yazi) {
         LinearLayout satir = kutu(false);
         View cizgi = new View(this);
-        cizgi.setBackgroundColor(AMBER);
+        cizgi.setBackgroundColor(IKINCIL);
         satir.addView(cizgi, dp(3), TAM);
         TextView v = metin(yazi, 16, METIN);
         v.setPadding(dp(12), 0, 0, 0);
@@ -141,16 +142,18 @@ abstract class Arayuz extends Activity {
         return satir;
     }
 
+    /** vurgu: ekrandaki tek ana eylem (yeşil). Diğer bütün düğmeler sakin: koyu zemin, beyaz yazı. */
     Button dugme(String yazi, boolean vurgu, View.OnClickListener tikla) {
         Button v = new Button(this);
         v.setText(yazi);
         v.setAllCaps(false);
         v.setTextSize(16);
-        v.setTextColor(vurgu ? ZEMIN : AMBER);
+        v.setTextColor(vurgu ? ZEMIN : METIN);
+        if (vurgu) v.setTypeface(Typeface.DEFAULT_BOLD);
         v.setMinHeight(dp(48));
         v.setMinWidth(dp(48));
         v.setPadding(dp(10), 0, dp(10), 0);
-        v.setBackground(zemin(vurgu ? AMBER : KART, 16));
+        v.setBackground(zemin(vurgu ? YESIL : DUGME, 16));
         v.setOnClickListener(tikla);
         return v;
     }

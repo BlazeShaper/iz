@@ -27,9 +27,39 @@ public final class IsbnSorgu {
 
     private IsbnSorgu() {}
 
+    /**
+     * Önce Open Library, bulamazsa ya da kapak yoksa Google Books. Yeni Türkçe basımların bir kısmı
+     * Open Library'de yok. İkisi de bulamazsa FileNotFoundException, Open Library'ye
+     * ulaşılamazsa IOException.
+     */
     public static Sonuc getir(String isbn) throws IOException {
         String kod = Isbn.temizle(isbn);
         if (!Isbn.gecerli(kod)) throw new IllegalArgumentException("ISBN geçersiz");
+        Sonuc acik = null, google = null;
+        IOException hata = null;
+        try {
+            acik = openLibrary(kod);
+        } catch (FileNotFoundException e) {
+            // Google Books'a bak.
+        } catch (IOException | RuntimeException e) {
+            hata = e instanceof IOException g ? g : new IOException(e);
+        }
+        if (acik != null && acik.kapakJpeg() != null) return acik;
+        try {
+            google = google(kod);
+        } catch (IOException | RuntimeException e) {
+            // Anahtarsız Google Books kotası sık dolar (429): yalnız yedek, hatası "bulunamadı" sayılır.
+        }
+        if (acik != null) {
+            if (google == null) return acik;
+            return new Sonuc(acik.ad(), acik.yazar() != null ? acik.yazar() : google.yazar(), google.kapakJpeg());
+        }
+        if (google != null) return google;
+        if (hata != null) throw hata;
+        throw new FileNotFoundException();
+    }
+
+    private static Sonuc openLibrary(String kod) throws IOException {
         JSONObject kitap = json(SITE + "/isbn/" + kod + ".json");
         String ad = kitap.optString("title", "").trim();
         if (ad.isEmpty() || kitap.isNull("title")) throw new FileNotFoundException();
@@ -41,6 +71,32 @@ public final class IsbnSorgu {
             // Kapak bulunamasa da başlığı kullan.
         }
         return new Sonuc(ad, yazar, kapak);
+    }
+
+    private static Sonuc google(String kod) throws IOException {
+        JSONObject sonuc = json("https://www.googleapis.com/books/v1/volumes?q=isbn:" + kod
+                + "&maxResults=1&fields=items(volumeInfo(title,authors,imageLinks))");
+        JSONArray kayitlar = sonuc.optJSONArray("items");
+        JSONObject ilk = kayitlar == null ? null : kayitlar.optJSONObject(0);
+        JSONObject bilgi = ilk == null ? null : ilk.optJSONObject("volumeInfo");
+        if (bilgi == null || bilgi.isNull("title")) throw new FileNotFoundException();
+        String ad = bilgi.optString("title", "").trim();
+        if (ad.isEmpty()) throw new FileNotFoundException();
+        JSONArray yazarlar = bilgi.optJSONArray("authors");
+        String yazar = yazarlar == null || yazarlar.isNull(0) ? null : yazarlar.optString(0, "").trim();
+        byte[] kapak = null;
+        JSONObject resimler = bilgi.optJSONObject("imageLinks");
+        String adres = resimler == null ? "" : resimler.optString("thumbnail", "");
+        // http bağlantıyı https'e çevir, sayfa kıvrımı efektini kaldır, yalnız Google'ın kendi alanı.
+        adres = adres.replaceFirst("^http://", "https://").replace("&edge=curl", "");
+        if (adres.startsWith("https://books.google.com/") || adres.startsWith("https://books.googleusercontent.com/")) {
+            try {
+                kapak = indir(adres);
+            } catch (IOException | RuntimeException e) {
+                // Kapak gelmese de başlığı kullan.
+            }
+        }
+        return new Sonuc(ad, yazar == null || yazar.isEmpty() ? null : yazar, kapak);
     }
 
     public static List<Bulunan> adlaAra(String ad) throws IOException {
@@ -111,7 +167,7 @@ public final class IsbnSorgu {
             baglanti.setInstanceFollowRedirects(yonlendirme);
             baglanti.setConnectTimeout(8000);
             baglanti.setReadTimeout(8000);
-            baglanti.setRequestProperty("User-Agent", "Iz-Android/0.5 (https://github.com/BlazeShaper/iz)");
+            baglanti.setRequestProperty("User-Agent", "Iz-Android/0.6 (https://github.com/BlazeShaper/iz)");
             int kod = baglanti.getResponseCode();
             if (kod == 404) throw new FileNotFoundException();
             if (kod != 200 || baglanti.getContentLengthLong() > SINIR) throw new IOException();

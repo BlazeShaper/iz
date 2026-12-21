@@ -13,7 +13,7 @@
         android:maxSdkVersion="32" />
 
     <application android:name=".IzUygulama" android:label="İz"
-        android:icon="@drawable/ic_iz" android:theme="@style/IzTema"
+        android:icon="@mipmap/ic_iz" android:theme="@style/IzTema"
         android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".AnaEkran" android:exported="true"
             android:windowSoftInputMode="adjustResize">

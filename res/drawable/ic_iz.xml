@@ -1,9 +1,5 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#12141A" android:pathData="M0,0H108V108H0Z" />
-    <path android:fillColor="#E8B04B"
-        android:pathData="M36,32Q36,27 41,27H67Q72,27 72,32V81L54,69L36,81Z" />
-    <path android:fillColor="#12141A"
-        android:pathData="M51,37h6v6h-6zM51,47h6v15h-6z" />
-</vector>
+<!-- Uyarlanabilir ikonu desteklemeyen yerler için: siyah zemin üstünde aynı ayraç. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/zemin" />
+    <item android:drawable="@drawable/ic_iz_on" />
+</layer-list>

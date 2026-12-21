@@ -1,15 +1,18 @@
 <resources>
-    <color name="zemin">#12141A</color>
-    <color name="kart">#1C2030</color>
-    <color name="amber">#E8B04B</color>
-    <color name="metin">#EDEFF5</color>
-    <color name="ikincil">#B8C1D3</color>
+    <!-- İki sakin renk (siyah, beyaz) işin %90'ı; yeşil yalnız basılması istenen düğmede. -->
+    <color name="zemin">#000000</color>
+    <color name="kart">#161616</color>
+    <color name="metin">#F4F4F0</color>
+    <color name="ikincil">#9A9A96</color>
+    <color name="dugme">#262626</color>
+    <color name="yesil">#46D982</color>
     <color name="kirmizi">#FF8585</color>
+    <color name="widget_zemin">#B8000000</color>
 
     <style name="IzTema" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/zemin</item>
         <item name="android:colorBackground">@color/zemin</item>
-        <item name="android:colorAccent">@color/amber</item>
+        <item name="android:colorAccent">@color/metin</item>
         <item name="android:textColorPrimary">@color/metin</item>
         <item name="android:textColorSecondary">@color/ikincil</item>
         <item name="android:statusBarColor">@color/zemin</item>
@@ -17,9 +20,9 @@
     </style>
     <style name="IzDiyalog" parent="@android:style/Theme.Material.Dialog">
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">@drawable/widget_bg</item>
+        <item name="android:windowBackground">@drawable/diyalog_bg</item>
         <item name="android:colorBackground">@color/kart</item>
-        <item name="android:colorAccent">@color/amber</item>
+        <item name="android:colorAccent">@color/metin</item>
         <item name="android:textColorPrimary">@color/metin</item>
         <item name="android:textColorSecondary">@color/ikincil</item>
     </style>
@@ -72,8 +75,13 @@
         <item name="android:layout_height">48dp</item>
         <item name="android:minWidth">48dp</item>
         <item name="android:padding">0dp</item>
-        <item name="android:textColor">@color/amber</item>
+        <item name="android:textColor">@color/metin</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="WidgetAnaDugme" parent="WidgetDugme">
+        <item name="android:textColor">@color/yesil</item>
+        <item name="android:textStyle">bold</item>
     </style>
 </resources>

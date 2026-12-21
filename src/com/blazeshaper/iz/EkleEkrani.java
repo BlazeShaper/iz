@@ -89,7 +89,7 @@ public final class EkleEkrani extends Arayuz {
         ad = alan("İçeriğin adı", false);
         icerik.addView(ad, aralik(12));
         LinearLayout aramaSatiri = kutu(false);
-        tara = dugme("📷 Barkodu tara", true, v ->
+        tara = dugme("📷 Barkodu tara", false, v ->
                 startActivityForResult(new Intent(this, BarkodEkrani.class), BARKOD_TARA));
         adlaBul = dugme("Adla bul", false, v -> adlaAra());
         LinearLayout.LayoutParams taramaBoyutu = new LinearLayout.LayoutParams(0, SAR, 3);
@@ -97,7 +97,8 @@ public final class EkleEkrani extends Arayuz {
         aramaSatiri.addView(tara, taramaBoyutu);
         aramaSatiri.addView(adlaBul, new LinearLayout.LayoutParams(0, SAR, 2));
         icerik.addView(aramaSatiri, aralik(8));
-        bulunan = metin("", 15, AMBER);
+        bulunan = metin("", 15, METIN);
+        bulunan.setPaintFlags(bulunan.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         bulunan.setVisibility(View.GONE);
         bulunan.setMinHeight(dp(48));
         bulunan.setGravity(Gravity.CENTER_VERTICAL);
@@ -485,7 +486,7 @@ public final class EkleEkrani extends Arayuz {
                 // En yeni eşleşmeyi yalnız aynı türden bir kayıt bulunca değiştir.
                 if (uyari.getVisibility() == View.VISIBLE && !mevcut.tur().equals(tip)) continue;
                 mukerrer = mevcut.tur().equals(tip);
-                uyari.setTextColor(mukerrer ? KIRMIZI : AMBER);
+                uyari.setTextColor(mukerrer ? KIRMIZI : METIN);
                 uyari.setText(mukerrer ? "Bunu zaten kaydetmişsin"
                         : "Aynı adla " + mevcut.tur() + " kaydın var (" + tarih(mevcut.tarih()) + ")");
                 uyari.setVisibility(View.VISIBLE);
@@ -493,7 +494,8 @@ public final class EkleEkrani extends Arayuz {
                 if (mukerrer) break;
             }
             for (Icerik mevcut : sonuc.benzer()) {
-                TextView benzer = metin(mevcut.ad() + " · " + turTarih(mevcut), 15, AMBER);
+                TextView benzer = metin(mevcut.ad() + " · " + turTarih(mevcut), 15, METIN);
+                benzer.setPaintFlags(benzer.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
                 benzer.setMinHeight(dp(48));
                 benzer.setGravity(Gravity.CENTER_VERTICAL);
                 benzer.setOnClickListener(v -> detay(mevcut.id()));

@@ -17,7 +17,7 @@ Bir kitabın 20. sayfasında "ben bunu zaten okumuşum" dediğin oldu mu? İz bu
 **Hatırlatır, sen uygulamayı açmazsın.** Ana ekran widget'ı her gün 09:00, 13:00 ve 21:00'de kendini yeniler. Her seferinde bir kaydını senin sözünle birlikte gösterir ve bildirim de gönderir. Telefon kapanıp açılsa da bu düzen bozulmaz.
 
 **Eklemek birkaç saniye sürer.**
-- Kitap: arkasındaki barkodu kamerayla tara. Ad, yazar ve kapak kendiliğinden gelir.
+- Kitap: arkasındaki barkodu kamerayla tara. Ad, yazar ve kapak kendiliğinden gelir. Görüntü net değilse ekrana dokun, kamera yeniden odaklanır.
 - Film, dizi, oyun, podcast: adını yaz, **Adla bul**'a dokun, listeden seç. Açıklama ve afiş gelir. "kis uykusu" yazman yeter, "Kış Uykusu"nu bulur.
 
 **"Okudum mu?" sorusuna cevap verir.** Bir ad ara; kayıtlıysa ne zaman eklediğini ve o içerik için yazdığın sözü görürsün. Aynı şeyi yeniden eklemeye kalkarsan "Bunu zaten kaydetmişsin" der.
@@ -36,13 +36,13 @@ Android 8.0 ve üstü gerekir. Yeni sürümü eskisinin üzerine kurabilirsin, k
 
 - Hesap yok, reklam yok, takip yok.
 - Kayıtların ve sözlerin yalnız telefonunda durur.
-- İnternet yalnız bilgi ararken kullanılır; o zaman da yalnız aradığın ad ya da ISBN [Open Library](https://openlibrary.org) veya [Wikipedia](https://www.wikipedia.org)'ya gönderilir.
+- İnternet yalnız bilgi ararken kullanılır; o zaman da yalnız aradığın ad ya da ISBN [Open Library](https://openlibrary.org), [Wikipedia](https://www.wikipedia.org) veya Open Library'de bulunamayan kitaplar için [Google Books](https://books.google.com)'a gönderilir.
 - Kamera görüntüsü hiçbir yere gönderilmez, kaydedilmez.
 - Menüdeki **Yedekle / Geri yükle** ile kayıtlarını bir dosyaya alıp başka telefona taşıyabilirsin.
 
 ## Tüm özellikler
 
-- Dar ve geniş widget düzeni; Ara / Ekle / Başka düğmeleri
+- Dar ve geniş widget düzeni, yarı saydam zemin; Ara / Ekle / Başka düğmeleri
 - Günde 3 hatırlatma; her 6. hatırlatmada henüz sözü olmayan kayıtlar öne çıkar
 - Türler: Kitap, Film, Dizi, Oyun, Podcast, Diğer. Aynı ad farklı türde ayrı kaydedilebilir (Dune kitabı ve filmi gibi).
 - Puan, tarih, kapak (telefondan seçme ya da internetten getirme)

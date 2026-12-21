@@ -63,6 +63,13 @@ def main(cikti):
         ("9780141439518", 4.5, 3, 1.0, 0.8, 75),    # yatay tutulmuş
         ("9786254087059", 2.2, 89, 0.8, 0.9, 80),   # küçük
         ("9780140449136", 3.0, 80, 1.0, 0.8, 75),   # 10° eğik
+        # Zor kareler: gerçek telefonda sık görülen eğiklik, odak kaçması, loş ışık.
+        ("9789750719387", 3.0, 72, 1.0, 0.8, 75),   # 18° eğik
+        ("9786053609896", 3.2, 113, 1.0, 0.8, 75),  # 23° eğik
+        ("9780141439518", 3.5, 90, 2.2, 0.8, 70),   # odak kaçmış
+        ("9786254087059", 3.0, 91, 1.2, 0.35, 70),  # loş, düşük kontrast
+        ("9780307387899", 2.0, 88, 0.9, 0.7, 70),   # uzak, küçük
+        ("9789750719387", 2.6, 76, 1.6, 0.5, 60),   # eğik + bulanık + loş
     ]
     for n, (kod, modul, aci, bul, kon, jp) in enumerate(durumlar):
         (cikti / f"k{n}.y").write_bytes(kare(kod, modul, aci, bul, kon, jp, n))
