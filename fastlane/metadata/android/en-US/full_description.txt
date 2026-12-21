@@ -1,0 +1,9 @@
+Ever been on page 20 of a book and realized you'd already read it? İz keeps track of the books, films, shows, games and podcasts you finish, together with a few words of your own: what you liked, what stayed with you.
+
+<b>It reminds you, you don't have to open it.</b> A home-screen widget refreshes at 09:00, 13:00 and 21:00 and shows one of your entries with your note, plus a notification.
+
+<b>Adding takes seconds.</b> Scan a book's barcode and the title, author and cover fill in by themselves. For films, shows and games, type the name and pick it from the list.
+
+<b>It answers "have I read this?"</b> Search a name to see when you added it and what you wrote. If you try to add something twice, İz tells you.
+
+No account, no ads, no tracking. Your entries stay on your phone; the internet is used only to look up the title or ISBN you search for. The app interface is in Turkish.

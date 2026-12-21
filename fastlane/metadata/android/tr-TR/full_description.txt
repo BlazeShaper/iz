@@ -1,0 +1,9 @@
+Bir kitabın 20. sayfasında "ben bunu zaten okumuşum" dediğin oldu mu? İz okuduğun kitapları, izlediğin film ve dizileri, oynadığın oyunları ve dinlediğin podcast'leri kendi sözünle saklar: neyi sevdin, aklında ne kaldı.
+
+<b>Hatırlatır, sen uygulamayı açmazsın.</b> Ana ekran widget'ı her gün 09:00, 13:00 ve 21:00'de yenilenir ve bir kaydını senin sözünle birlikte gösterir; bildirim de gönderir.
+
+<b>Eklemek birkaç saniye sürer.</b> Kitabın barkodunu tara; ad, yazar ve kapak kendiliğinden gelir. Film, dizi ve oyunlarda adını yaz, listeden seç.
+
+<b>"Okudum mu?" sorusuna cevap verir.</b> Bir ad ara; ne zaman eklediğini ve ne yazdığını gör. Aynı şeyi iki kez eklemeye kalkarsan İz söyler.
+
+Hesap yok, reklam yok, takip yok. Kayıtların yalnız telefonunda durur; internet yalnız aradığın ad ya da ISBN için kullanılır.
