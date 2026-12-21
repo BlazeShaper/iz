@@ -18,7 +18,7 @@ public final class IzUygulama extends Application {
         super.onCreate();
         veritabani = new Veritabani(this);
         getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(KANAL, "Hatırlatmalar", NotificationManager.IMPORTANCE_DEFAULT));
+                new NotificationChannel(KANAL, getString(R.string.kanal_adi), NotificationManager.IMPORTANCE_DEFAULT));
     }
 
     static Veritabani db(Context ctx) {

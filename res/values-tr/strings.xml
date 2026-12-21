@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Türkçe metinler. Varsayılan (İngilizce) values içinde. -->
+<resources>
+    <string name="vazgec">Vazgeç</string>
+    <string name="kaydet">Kaydet</string>
+    <string name="kapak">Kapak</string>
+    <string name="kapak_sec">Kapak seç</string>
+    <string name="kapak_okunamadi">Kapak okunamadı.</string>
+    <string name="kapak_kaydedilemedi">Kapak kaydedilemedi.</string>
+    <string name="kayit_okunamadi">Kayıt okunamadı.</string>
+    <string name="kayit_artik_yok">Bu kayıt artık mevcut değil.</string>
+    <string name="once_soz_yaz">Önce bir söz yaz.</string>
+    <string name="soz_eklenemedi">Söz eklenemedi.</string>
+    <string name="soz_ekle">Söz ekle</string>
+    <string name="dosya_secici_yok">Dosya seçici bulunamadı.</string>
+    <string name="yedekleme_menusu">Yedekleme menüsü</string>
+    <string name="ara_ipucu">Ad veya söz ara</string>
+    <string name="aramayi_temizle">Aramayı temizle</string>
+    <string name="icerik_ekle">İçerik ekle</string>
+    <string name="bos_liste">Henüz bir şey kaydetmedin.\nOkuduğun, izlediğin ilk şeyi + ile ekle.</string>
+    <string name="kayit_bulunamadi">Kayıt bulunamadı</string>
+    <string name="adiyla_ekle">“%1$s” adıyla ekle</string>
+    <string name="kayitlar_okunamadi">Kayıtlar okunamadı.</string>
+    <string name="yedekle">Yedekle</string>
+    <string name="geri_yukle">Geri yükle</string>
+    <string name="simdi_hatirlat">Şimdi hatırlat</string>
+    <string name="widget_ekle">Ana ekrana widget ekle</string>
+    <string name="yedek_kaydedildi">Yedek kaydedildi.</string>
+    <string name="yedek_kaydedilemedi">Yedek kaydedilemedi.</string>
+    <string name="yedek_yuklendi">Yedek geri yüklendi.</string>
+    <string name="yedek_okunamadi">Yedek okunamadı veya eksik. Mevcut kayıtların korundu.</string>
+    <string name="geri">Geri</string>
+    <string name="duzenle">Düzenle</string>
+    <string name="sil">Sil</string>
+    <string name="kayit_menusu">Kayıt menüsü</string>
+    <string name="yeni_sozun">Yeni sözün</string>
+    <string name="sozler">Sözler</string>
+    <string name="henuz_soz_yok">Henüz söz eklemedin.</string>
+    <string name="kaydi_sil">Kaydı sil?</string>
+    <string name="sil_aciklama">Bu içerik ve tüm sözleri silinecek. Bu işlem geri alınamaz.</string>
+    <string name="kayit_silinemedi">Kayıt silinemedi.</string>
+    <string name="sende_ne_kaldi">Sende ne kaldı?</string>
+    <string name="sende_ne_kaldi_istege">Sende ne kaldı? (isteğe bağlı)</string>
+    <string name="yeni_soz_istege">Yeni söz ekle (isteğe bağlı)</string>
+    <string name="icerigi_duzenle">İçeriği düzenle</string>
+    <string name="icerigin_adi">İçeriğin adı</string>
+    <string name="barkodu_tara">📷 Barkodu tara</string>
+    <string name="adla_bul">Adla bul</string>
+    <string name="tur">Tür</string>
+    <string name="getir">Getir</string>
+    <string name="puan">Puan</string>
+    <string name="puan_aciklama">Beş üzerinden puan</string>
+    <string name="sifirla">Sıfırla</string>
+    <string name="bulunan_kullan">Bulunan: %1$s — kullan</string>
+    <string name="once_kitap_adi">Önce kitabın adını yaz</string>
+    <string name="once_icerik_adi">Önce içeriğin adını yaz</string>
+    <string name="araniyor">Aranıyor…</string>
+    <string name="bulunamadi_elle">Bulunamadı, elle devam edebilirsin</string>
+    <string name="yazar_bilinmiyor">Yazar bilinmiyor</string>
+    <string name="kapak_iniyor">Kapak…</string>
+    <string name="baglanti_kurulamadi">Bağlantı kurulamadı</string>
+    <string name="isbn_gecersiz">ISBN geçersiz</string>
+    <string name="isbn_bulunamadi">Bu ISBN bulunamadı, adı elle yazabilirsin.</string>
+    <string name="ayrintilar_acik">Ayrıntılar ▴</string>
+    <string name="ayrintilar_kapali">Ayrıntılar ▾</string>
+    <string name="tarih_etiket">Tarih · %1$s</string>
+    <string name="zaten_kaydettin">Bunu zaten kaydetmişsin</string>
+    <string name="ayni_adla_kayit">Aynı adla %1$s kaydın var (%2$s)</string>
+    <string name="kayit_kontrol_edilemedi">Kayıt kontrol edilemedi.</string>
+    <string name="ad_harf_icermeli">Ad en az bir harf veya rakam içermeli.</string>
+    <string name="kapaksiz_kaydedildi">İçerik kaydedildi, kapak kaydedilemedi.</string>
+    <string name="kaydedilemedi">Kaydedilemedi. İçerik adını kontrol et.</string>
+    <string name="barkod_ipucu">Barkodu çerçeveye getir\nNet değilse ekrana dokun</string>
+    <string name="fener">Fener</string>
+    <string name="kamera_izni">Kamera izni olmadan barkod okunamaz</string>
+    <string name="kitap_barkodu_degil">Bu bir kitap barkodu değil</string>
+    <string name="kamera_kullanilamiyor">Kamera kullanılamıyor</string>
+    <string name="bugun_hatirla">Bugün hatırla</string>
+    <string name="henuz_kayit_yok">Henüz kayıt yok</string>
+    <string name="widget_ilk">Okuduğun, izlediğin ilk şeyi Ekle ile kaydet</string>
+    <string name="widget_soz_ekle">＋ Söz ekle</string>
+    <string name="kanal_adi">Hatırlatmalar</string>
+    <string name="w_ara">Ara</string>
+    <string name="w_ekle">Ekle</string>
+    <string name="w_baska">Başka</string>
+    <string name="widget_aciklama">Kayıtlarını ve sözlerini hatırla, arama yap veya yeni bir kayıt ekle.</string>
+    <plurals name="kayit_sayisi">
+        <item quantity="one">%d kayıt</item>
+        <item quantity="other">%d kayıt</item>
+    </plurals>
+    <!-- Sıra Veritabani.TURLER ile aynı; veritabanı Türkçe anahtarları saklar. -->
+    <string-array name="turler">
+        <item>Kitap</item>
+        <item>Film</item>
+        <item>Dizi</item>
+        <item>Oyun</item>
+        <item>Podcast</item>
+        <item>Diğer</item>
+    </string-array>
+</resources>

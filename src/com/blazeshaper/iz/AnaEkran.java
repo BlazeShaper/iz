@@ -59,21 +59,21 @@ public final class AnaEkran extends Arayuz {
         ust.addView(marka, new LinearLayout.LayoutParams(0, SAR, 1));
         Button menu = dugme("⋮", false, this::menuAc);
         menu.setTextSize(26);
-        menu.setContentDescription("Yedekleme menüsü");
+        menu.setContentDescription(getString(R.string.yedekleme_menusu));
         menu.setBackgroundColor(ZEMIN);
         ust.addView(menu, dp(48), dp(48));
         sayfa.addView(ust, TAM, SAR);
 
         LinearLayout aramaKutusu = kutu(false);
         aramaKutusu.setBackground(zemin(KART, 24));
-        arama = alan("Ad veya söz ara", false);
+        arama = alan(getString(R.string.ara_ipucu), false);
         arama.setBackgroundColor(0);
         arama.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         arama.setText(durum == null ? paylasilan(getIntent()) : durum.getString("sorgu", ""));
         arama.setSelection(arama.length());
         aramaKutusu.addView(arama, new LinearLayout.LayoutParams(0, TAM, 1));
         temizle = dugme("✕", false, v -> arama.setText(""));
-        temizle.setContentDescription("Aramayı temizle");
+        temizle.setContentDescription(getString(R.string.aramayi_temizle));
         temizle.setBackgroundColor(0);
         temizle.setVisibility(arama.length() == 0 ? View.GONE : View.VISIBLE);
         aramaKutusu.addView(temizle, dp(48), dp(48));
@@ -109,7 +109,7 @@ public final class AnaEkran extends Arayuz {
 
         Button fab = dugme("+", true, v -> startActivity(new Intent(this, EkleEkrani.class)));
         fab.setBackground(zemin(YESIL, 32));
-        fab.setContentDescription("İçerik ekle");
+        fab.setContentDescription(getString(R.string.icerik_ekle));
         fab.setTextSize(32);
         fab.setElevation(dp(6));
         FrameLayout.LayoutParams konum = new FrameLayout.LayoutParams(dp(64), dp(64),
@@ -166,18 +166,17 @@ public final class AnaEkran extends Arayuz {
         String q = sorgu.trim();
         calistir(() -> db.ara(q), sonuc -> {
             if (sira != istek) return;
-            sayac.setText(sonuc.isEmpty() ? "" : sonuc.size() + " kayıt");
+            sayac.setText(sonuc.isEmpty() ? "" : getResources().getQuantityString(R.plurals.kayit_sayisi, sonuc.size(), sonuc.size()));
             sayac.setVisibility(sonuc.isEmpty() ? View.GONE : View.VISIBLE);
-            bos.setText(q.isEmpty() ? "Henüz bir şey kaydetmedin.\nOkuduğun, izlediğin ilk şeyi + ile ekle."
-                    : "Kayıt bulunamadı");
+            bos.setText(q.isEmpty() ? getString(R.string.bos_liste) : getString(R.string.kayit_bulunamadi));
             if (sonuc.isEmpty() && !q.isEmpty()) {
-                adlaEkle.setText("“" + q + "” adıyla ekle");
+                adlaEkle.setText(getString(R.string.adiyla_ekle, q));
                 adlaEkle.setVisibility(View.VISIBLE);
             }
             kartlar.veriler = sonuc;
             kartlar.notifyDataSetChanged();
             liste.setSelection(0);
-        }, "Kayıtlar okunamadı.");
+        }, getString(R.string.kayitlar_okunamadi));
     }
 
     private final class Kartlar extends BaseAdapter {
@@ -218,12 +217,12 @@ public final class AnaEkran extends Arayuz {
                     int boy = dp(84);
                     calistir(() -> Kapak.oku(AnaEkran.this, i.kapak(), boy), resim -> {
                         if (kapak.getTag() == i) kapakGoster(kapak, resim);
-                    }, "Kapak okunamadı.");
+                    }, getString(R.string.kapak_okunamadi));
                 }
             }
             LinearLayout metinler = (LinearLayout) kart.getChildAt(1);
             ((TextView) metinler.getChildAt(0)).setText(i.ad());
-            ((TextView) metinler.getChildAt(1)).setText(bilgi(i));
+            ((TextView) metinler.getChildAt(1)).setText(bilgi(AnaEkran.this, i));
             LinearLayout soz = (LinearLayout) metinler.getChildAt(2);
             soz.setVisibility(i.ilkSoz() == null ? View.GONE : View.VISIBLE);
             ((TextView) soz.getChildAt(1)).setText(i.ilkSoz());
@@ -233,12 +232,12 @@ public final class AnaEkran extends Arayuz {
 
     private void menuAc(View dugme) {
         PopupMenu menu = new PopupMenu(this, dugme);
-        menu.getMenu().add(0, YEDEKLE, 0, "Yedekle");
-        menu.getMenu().add(0, GERI_YUKLE, 1, "Geri yükle");
-        menu.getMenu().add(0, SIMDI, 2, "Şimdi hatırlat");
+        menu.getMenu().add(0, YEDEKLE, 0, getString(R.string.yedekle));
+        menu.getMenu().add(0, GERI_YUKLE, 1, getString(R.string.geri_yukle));
+        menu.getMenu().add(0, SIMDI, 2, getString(R.string.simdi_hatirlat));
         android.appwidget.AppWidgetManager wm = android.appwidget.AppWidgetManager.getInstance(this);
         if (wm.isRequestPinAppWidgetSupported())
-            menu.getMenu().add(0, WIDGET, 3, "Ana ekrana widget ekle");
+            menu.getMenu().add(0, WIDGET, 3, getString(R.string.widget_ekle));
         menu.setOnMenuItemClickListener(secim -> {
             int kod = secim.getItemId();
             if (kod == WIDGET) {
@@ -271,8 +270,8 @@ public final class AnaEkran extends Arayuz {
                     if (cikti == null) throw new IOException();
                     cikti.write(json);
                 }
-                return "Yedek kaydedildi.";
-            }, this::mesaj, "Yedek kaydedilemedi.");
+                return getString(R.string.yedek_kaydedildi);
+            }, this::mesaj, getString(R.string.yedek_kaydedilemedi));
         } else if (kod == GERI_YUKLE) {
             calistir(() -> {
                 StringBuilder json = new StringBuilder();
@@ -290,11 +289,11 @@ public final class AnaEkran extends Arayuz {
                 if (tokener.nextClean() != 0) throw new IOException();
                 db.iceAktar(yedek);
                 widgetYenile();
-                return "Yedek geri yüklendi.";
+                return getString(R.string.yedek_yuklendi);
             }, bilgi -> {
                 mesaj(bilgi);
                 ara(arama.getText().toString());
-            }, "Yedek okunamadı veya eksik. Mevcut kayıtların korundu.");
+            }, getString(R.string.yedek_okunamadi));
         }
     }
 }

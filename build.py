@@ -12,7 +12,7 @@ JDK = Path(os.environ.get("IZ_JDK", r"D:\Araclar\jdk\jdk-21.0.13.1+2"))
 SDK = Path(os.environ.get("ANDROID_HOME", Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk"))
 BT = SDK / "build-tools" / "36.0.0"
 ANDROID_JAR = SDK / "platforms" / "android-36" / "android.jar"
-SURUM_KODU, SURUM_ADI = "6", "0.6.0"
+SURUM_KODU, SURUM_ADI = "7", "0.7.0"
 ANAHTAR, PAROLA = KOK / "iz.keystore", KOK / "iz.keystore.pass"
 
 ENV = dict(os.environ, JAVA_HOME=str(JDK), PATH=str(JDK / "bin") + os.pathsep + os.environ["PATH"])

@@ -32,19 +32,19 @@ public final class DetayEkrani extends Arayuz {
         kaydir.addView(sayfa, TAM, SAR);
 
         LinearLayout islemler = kutu(false);
-        islemler.addView(dugme("Geri", false, v -> finish()));
+        islemler.addView(dugme(getString(R.string.geri), false, v -> finish()));
         islemler.addView(new android.view.View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        islemler.addView(dugme("Düzenle", false, v -> startActivity(
+        islemler.addView(dugme(getString(R.string.duzenle), false, v -> startActivity(
                 new Intent(this, EkleEkrani.class).putExtra("id", id))));
         Button menu = dugme("⋮", false, v -> {
             PopupMenu secenekler = new PopupMenu(this, v);
-            secenekler.getMenu().add("Sil").setOnMenuItemClickListener(item -> {
+            secenekler.getMenu().add(getString(R.string.sil)).setOnMenuItemClickListener(item -> {
                 sil();
                 return true;
             });
             secenekler.show();
         });
-        menu.setContentDescription("Kayıt menüsü");
+        menu.setContentDescription(getString(R.string.kayit_menusu));
         menu.setTextSize(26);
         menu.setBackgroundColor(ZEMIN);
         islemler.addView(menu, dp(48), dp(48));
@@ -53,13 +53,13 @@ public final class DetayEkrani extends Arayuz {
         bilgiler = kart();
         sayfa.addView(bilgiler, aralik(12));
         LinearLayout yeni = kart();
-        soz = alan("Yeni sözün", true);
+        soz = alan(getString(R.string.yeni_sozun), true);
         if (durum != null) soz.setText(durum.getString("taslak"));
         yeni.addView(soz, TAM, SAR);
-        ekle = dugme("Söz ekle", true, v -> ekle());
+        ekle = dugme(getString(R.string.soz_ekle), true, v -> ekle());
         yeni.addView(ekle, aralik(12));
         sayfa.addView(yeni, aralik(12));
-        sayfa.addView(baslik("Sözler"), aralik(12));
+        sayfa.addView(baslik(getString(R.string.sozler)), aralik(12));
         sozler = kutu(true);
         sayfa.addView(sozler, TAM, SAR);
         tamEkran(kaydir);
@@ -82,7 +82,7 @@ public final class DetayEkrani extends Arayuz {
         }, detay -> {
             Icerik i = detay.icerik();
             if (i == null) {
-                mesaj("Bu kayıt artık mevcut değil.");
+                mesaj(getString(R.string.kayit_artik_yok));
                 finish();
                 return;
             }
@@ -91,11 +91,11 @@ public final class DetayEkrani extends Arayuz {
             kapakGoster(kapak, detay.kapak());
             bilgiler.addView(kapak, SAR, SAR);
             bilgiler.addView(baslik(i.ad()));
-            bilgiler.addView(metin(bilgi(i), 15, IKINCIL), aralik(6));
-            bilgiler.addView(dugme("Kapak seç", false, v -> kapakSec()), aralik(6));
+            bilgiler.addView(metin(bilgi(this, i), 15, IKINCIL), aralik(6));
+            bilgiler.addView(dugme(getString(R.string.kapak_sec), false, v -> kapakSec()), aralik(6));
             sozler.removeAllViews();
             if (detay.sozler().isEmpty()) {
-                sozler.addView(metin("Henüz söz eklemedin.", 16, IKINCIL), aralik(10));
+                sozler.addView(metin(getString(R.string.henuz_soz_yok), 16, IKINCIL), aralik(10));
             }
             detay.sozler().sort(Comparator.comparing(Soz::tarih).thenComparingLong(Soz::id).reversed());
             for (Soz s : detay.sozler()) {
@@ -104,7 +104,7 @@ public final class DetayEkrani extends Arayuz {
                 kart.addView(alinti(s.metin()), aralik(8));
                 sozler.addView(kart, aralik(12));
             }
-        }, "Kayıt okunamadı.");
+        }, getString(R.string.kayit_okunamadi));
     }
 
     @Override void kapakSecildi(Uri kaynak) {
@@ -114,14 +114,14 @@ public final class DetayEkrani extends Arayuz {
             return true;
         }, tamam -> {
             if (tamam) yukle();
-            else mesaj("Kapak kaydedilemedi.");
-        }, "Kapak kaydedilemedi.");
+            else mesaj(getString(R.string.kapak_kaydedilemedi));
+        }, getString(R.string.kapak_kaydedilemedi));
     }
 
     private void ekle() {
         String yazi = soz.getText().toString().trim();
         if (yazi.isEmpty()) {
-            soz.setError("Önce bir söz yaz.");
+            soz.setError(getString(R.string.once_soz_yaz));
             return;
         }
         ekle.setEnabled(false);
@@ -135,18 +135,18 @@ public final class DetayEkrani extends Arayuz {
             yukle();
         }, () -> {
             ekle.setEnabled(true);
-            mesaj("Söz eklenemedi.");
+            mesaj(getString(R.string.soz_eklenemedi));
         });
     }
 
     private void sil() {
-        new AlertDialog.Builder(this).setTitle("Kaydı sil?")
-                .setMessage("Bu içerik ve tüm sözleri silinecek. Bu işlem geri alınamaz.")
-                .setNegativeButton("Vazgeç", null)
-                .setPositiveButton("Sil", (d, secim) -> calistir(() -> {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.kaydi_sil))
+                .setMessage(getString(R.string.sil_aciklama))
+                .setNegativeButton(getString(R.string.vazgec), null)
+                .setPositiveButton(getString(R.string.sil), (d, secim) -> calistir(() -> {
                     db.icerikSil(id);
                     widgetYenile();
                     return true;
-                }, tamam -> finish(), "Kayıt silinemedi.")).show();
+                }, tamam -> finish(), getString(R.string.kayit_silinemedi))).show();
     }
 }

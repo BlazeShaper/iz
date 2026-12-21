@@ -112,9 +112,9 @@ public final class IzWidget extends AppWidgetProvider {
         boolean sozsuz = i != null && soz == null;
         v.setOnClickPendingIntent(R.id.kart, kart);
         v.setOnClickPendingIntent(R.id.soz, sozsuz ? sozEkle(ctx, i.id()) : kart);
-        v.setTextViewText(R.id.ad, i == null ? "Henüz kayıt yok" : i.ad());
-        v.setTextViewText(R.id.bilgi, i == null ? "" : Arayuz.bilgi(i));
-        v.setTextViewText(R.id.soz, i == null ? "Okuduğun, izlediğin ilk şeyi Ekle ile kaydet" : sozsuz ? "＋ Söz ekle" : soz);
+        v.setTextViewText(R.id.ad, i == null ? ctx.getString(R.string.henuz_kayit_yok) : i.ad());
+        v.setTextViewText(R.id.bilgi, i == null ? "" : Arayuz.bilgi(ctx, i));
+        v.setTextViewText(R.id.soz, i == null ? ctx.getString(R.string.widget_ilk) : sozsuz ? ctx.getString(R.string.widget_soz_ekle) : soz);
         v.setTextColor(R.id.soz, ctx.getColor(sozsuz ? R.color.yesil : R.color.metin));
         v.setViewVisibility(R.id.cizgi, i == null || sozsuz ? android.view.View.GONE : android.view.View.VISIBLE);
         return v;

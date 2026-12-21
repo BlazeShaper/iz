@@ -49,6 +49,7 @@ Android 8.0 ve üstü gerekir. Yeni sürümü eskisinin üzerine kurabilirsin, k
 - Türkçe harf duyarsız arama; sözlerin içinde de arar
 - Başka bir uygulamada metni **Paylaş → İz** ile göndererek arama
 - JSON yedekleme ve geri yükleme (kapak görselleri yedeğe girmez)
+- Türkçe ve İngilizce arayüz: telefonun diline göre seçilir, Android 13 ve üstünde Ayarlar > Uygulama dili'nden değiştirilebilir
 
 ## Geliştiriciler için
 
@@ -60,6 +61,17 @@ python build.py --test   # yalnız çekirdek testleri
 ```
 
 JDK ve SDK yolları `IZ_JDK` ve `ANDROID_HOME` ortam değişkenleriyle değiştirilebilir. İlk derlemede `iz.keystore` imza anahtarı üretilir; güncellemelerin veri silmeden kurulabilmesi için bu dosyayı sakla.
+
+## English
+
+**Don't forget what you read and watched.** İz (Turkish for "trace") lets you save books, movies, series, games and podcasts together with a few words of your own: what you liked, what stayed with you. A home screen widget brings one of them back three times a day (09:00, 13:00, 21:00), so you remember it and don't start the same thing twice.
+
+- Scan a book's barcode: title, author and cover are filled in (Open Library, Google Books).
+- Movies, series, games, podcasts: type the title, tap **Find by title**, pick from the list (Wikipedia).
+- "Have I read this?" search across titles and your notes.
+- No account, no ads, no tracking. Everything stays on your phone; backup/restore to a JSON file.
+
+The app follows your phone's language (English or Turkish). Download the latest `Iz-x.y.z.apk` from [Releases](https://github.com/BlazeShaper/iz/releases/latest). Requires Android 8.0+.
 
 ## Lisans
 

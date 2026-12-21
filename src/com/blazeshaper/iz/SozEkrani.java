@@ -15,11 +15,11 @@ public final class SozEkrani extends Arayuz {
         long id = getIntent().getLongExtra("id", -1);
         LinearLayout pencere = kutu(true);
         pencere.setPadding(dp(16), dp(16), dp(16), dp(16));
-        TextView ad = baslik("Söz ekle");
+        TextView ad = baslik(getString(R.string.soz_ekle));
         ad.setMaxLines(2);
         ad.setEllipsize(TextUtils.TruncateAt.END);
         pencere.addView(ad, TAM, SAR);
-        soz = alan("Sende ne kaldı?", true);
+        soz = alan(getString(R.string.sende_ne_kaldi), true);
         if (durum != null) {
             soz.setText(durum.getString("taslak"));
             soz.setSelection(soz.length());
@@ -28,10 +28,10 @@ public final class SozEkrani extends Arayuz {
         boyut.height = dp(96);
         boyut.weight = 1;
         pencere.addView(soz, boyut);
-        Button kaydet = dugme("Kaydet", true, v -> {
+        Button kaydet = dugme(getString(R.string.kaydet), true, v -> {
             String metin = soz.getText().toString().trim();
             if (metin.isEmpty()) {
-                soz.setError("Önce bir söz yaz.");
+                soz.setError(getString(R.string.once_soz_yaz));
                 return;
             }
             v.setEnabled(false);
@@ -41,7 +41,7 @@ public final class SozEkrani extends Arayuz {
                 return true;
             }, tamam -> finish(), () -> {
                 v.setEnabled(true);
-                mesaj("Söz eklenemedi.");
+                mesaj(getString(R.string.soz_eklenemedi));
             });
         });
         kaydet.setEnabled(false);
@@ -51,14 +51,14 @@ public final class SozEkrani extends Arayuz {
         soz.requestFocus();
         calistir(() -> db.icerik(id), i -> {
             if (i == null) {
-                mesaj("Bu kayıt artık mevcut değil.");
+                mesaj(getString(R.string.kayit_artik_yok));
                 finish();
                 return;
             }
             ad.setText(i.ad());
             kaydet.setEnabled(true);
         }, () -> {
-            mesaj("Kayıt okunamadı.");
+            mesaj(getString(R.string.kayit_okunamadi));
             finish();
         });
     }

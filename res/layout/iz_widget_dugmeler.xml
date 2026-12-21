@@ -1,7 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="48dp"
     android:orientation="horizontal">
-    <Button android:id="@+id/ara" style="@style/WidgetDugme" android:text="Ara" />
-    <Button android:id="@+id/ekle" style="@style/WidgetAnaDugme" android:text="Ekle" />
-    <Button android:id="@+id/baska" style="@style/WidgetDugme" android:text="Başka" />
+    <Button android:id="@+id/ara" style="@style/WidgetDugme" android:text="@string/w_ara" />
+    <Button android:id="@+id/ekle" style="@style/WidgetAnaDugme" android:text="@string/w_ekle" />
+    <Button android:id="@+id/baska" style="@style/WidgetDugme" android:text="@string/w_baska" />
 </LinearLayout>

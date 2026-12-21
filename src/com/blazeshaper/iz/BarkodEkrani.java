@@ -63,7 +63,7 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
             if (etkin != null) etkin.odakla();
         });
 
-        TextView ipucu = metin("Barkodu çerçeveye getir\nNet değilse ekrana dokun", 16, METIN);
+        TextView ipucu = metin(getString(R.string.barkod_ipucu), 16, METIN);
         ipucu.setGravity(Gravity.CENTER);
         ipucu.setPadding(dp(20), dp(8), dp(20), dp(8));
         kok.addView(new View(this) {
@@ -92,14 +92,14 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         kok.addView(ipucu, new FrameLayout.LayoutParams(TAM, SAR, Gravity.CENTER));
         LinearLayout islemler = kutu(false);
         islemler.setPadding(dp(20), dp(12), dp(20), dp(20));
-        fener = dugme("Fener", false, v -> {
+        fener = dugme(getString(R.string.fener), false, v -> {
             if (etkin != null) etkin.fenerDegistir();
         });
         fener.setEnabled(false);
         LinearLayout.LayoutParams sol = new LinearLayout.LayoutParams(0, SAR, 1);
         sol.setMarginEnd(dp(12));
         islemler.addView(fener, sol);
-        islemler.addView(dugme("Vazgeç", false, v -> finish()), new LinearLayout.LayoutParams(0, SAR, 1));
+        islemler.addView(dugme(getString(R.string.vazgec), false, v -> finish()), new LinearLayout.LayoutParams(0, SAR, 1));
         kok.addView(islemler, new FrameLayout.LayoutParams(TAM, SAR, Gravity.BOTTOM));
         tamEkran(kok);
     }
@@ -121,7 +121,7 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         if (kod != IZIN) return;
         izinBekleniyor = false;
         if (sonuc.length == 0 || sonuc[0] != PackageManager.PERMISSION_GRANTED) {
-            mesaj("Kamera izni olmadan barkod okunamaz");
+            mesaj(getString(R.string.kamera_izni));
             finish();
         } else {
             baslat();
@@ -406,7 +406,7 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
                             sonUyari = simdi;
                             ana.post(() -> {
                                 if (etkin == this) Toast.makeText(BarkodEkrani.this,
-                                        "Bu bir kitap barkodu değil", Toast.LENGTH_SHORT).show();
+                                        R.string.kitap_barkodu_degil, Toast.LENGTH_SHORT).show();
                             });
                         }
                     }
@@ -447,7 +447,7 @@ public final class BarkodEkrani extends Arayuz implements TextureView.SurfaceTex
         private void hata() {
             if (etkin != this || isFinishing()) return;
             durdur();
-            mesaj("Kamera kullanılamıyor");
+            mesaj(getString(R.string.kamera_kullanilamiyor));
             finish();
         }
 

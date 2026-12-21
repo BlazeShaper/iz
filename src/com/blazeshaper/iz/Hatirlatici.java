@@ -70,14 +70,14 @@ public final class Hatirlatici {
             }
             if (!etkin) return;
         }
-        String bilgi = Arayuz.bilgi(i);
+        String bilgi = Arayuz.bilgi(ctx, i);
         String metin = soz == null ? bilgi : soz;
         Notification bildirim = new Notification.Builder(ctx, IzUygulama.KANAL)
                 .setSmallIcon(R.drawable.ic_hatirlatma)
                 .setColor(ctx.getColor(R.color.yesil))
                 .setContentTitle(i.ad()).setContentText(metin)
                 .setStyle(new Notification.BigTextStyle().bigText(metin))
-                .setSubText(soz == null ? "Bugün hatırla" : bilgi)
+                .setSubText(soz == null ? ctx.getString(R.string.bugun_hatirla) : bilgi)
                 .setOnlyAlertOnce(!yeni)
                 .setContentIntent(IzWidget.detay(ctx, i.id()))
                 .setAutoCancel(true).build();

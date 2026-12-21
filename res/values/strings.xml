@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Varsayılan dil: İngilizce. Türkçe values-tr içinde. -->
+<resources>
+    <string name="vazgec">Cancel</string>
+    <string name="kaydet">Save</string>
+    <string name="kapak">Cover</string>
+    <string name="kapak_sec">Choose cover</string>
+    <string name="kapak_okunamadi">Couldn\'t read the cover.</string>
+    <string name="kapak_kaydedilemedi">Couldn\'t save the cover.</string>
+    <string name="kayit_okunamadi">Couldn\'t read the record.</string>
+    <string name="kayit_artik_yok">This record no longer exists.</string>
+    <string name="once_soz_yaz">Write a note first.</string>
+    <string name="soz_eklenemedi">Couldn\'t add the note.</string>
+    <string name="soz_ekle">Add note</string>
+    <string name="dosya_secici_yok">No file picker found.</string>
+    <string name="yedekleme_menusu">Backup menu</string>
+    <string name="ara_ipucu">Search titles or notes</string>
+    <string name="aramayi_temizle">Clear search</string>
+    <string name="icerik_ekle">Add an item</string>
+    <string name="bos_liste">Nothing saved yet.\nAdd the first thing you read or watched with +.</string>
+    <string name="kayit_bulunamadi">No records found</string>
+    <string name="adiyla_ekle">Add “%1$s”</string>
+    <string name="kayitlar_okunamadi">Couldn\'t read your records.</string>
+    <string name="yedekle">Back up</string>
+    <string name="geri_yukle">Restore</string>
+    <string name="simdi_hatirlat">Remind me now</string>
+    <string name="widget_ekle">Add widget to home screen</string>
+    <string name="yedek_kaydedildi">Backup saved.</string>
+    <string name="yedek_kaydedilemedi">Couldn\'t save the backup.</string>
+    <string name="yedek_yuklendi">Backup restored.</string>
+    <string name="yedek_okunamadi">The backup couldn\'t be read or is incomplete. Your existing records were kept.</string>
+    <string name="geri">Back</string>
+    <string name="duzenle">Edit</string>
+    <string name="sil">Delete</string>
+    <string name="kayit_menusu">Record menu</string>
+    <string name="yeni_sozun">Your new note</string>
+    <string name="sozler">Notes</string>
+    <string name="henuz_soz_yok">You haven\'t added a note yet.</string>
+    <string name="kaydi_sil">Delete this record?</string>
+    <string name="sil_aciklama">This item and all its notes will be deleted. This can\'t be undone.</string>
+    <string name="kayit_silinemedi">Couldn\'t delete the record.</string>
+    <string name="sende_ne_kaldi">What stayed with you?</string>
+    <string name="sende_ne_kaldi_istege">What stayed with you? (optional)</string>
+    <string name="yeni_soz_istege">Add a new note (optional)</string>
+    <string name="icerigi_duzenle">Edit item</string>
+    <string name="icerigin_adi">Title</string>
+    <string name="barkodu_tara">📷 Scan barcode</string>
+    <string name="adla_bul">Find by title</string>
+    <string name="tur">Type</string>
+    <string name="getir">Fetch</string>
+    <string name="puan">Rating</string>
+    <string name="puan_aciklama">Rating out of five</string>
+    <string name="sifirla">Reset</string>
+    <string name="bulunan_kullan">Found: %1$s — use it</string>
+    <string name="once_kitap_adi">Type the book\'s title first</string>
+    <string name="once_icerik_adi">Type the title first</string>
+    <string name="araniyor">Searching…</string>
+    <string name="bulunamadi_elle">Nothing found. You can continue manually.</string>
+    <string name="yazar_bilinmiyor">Unknown author</string>
+    <string name="kapak_iniyor">Cover…</string>
+    <string name="baglanti_kurulamadi">Couldn\'t connect</string>
+    <string name="isbn_gecersiz">Invalid ISBN</string>
+    <string name="isbn_bulunamadi">This ISBN wasn\'t found. You can type the title yourself.</string>
+    <string name="ayrintilar_acik">Details ▴</string>
+    <string name="ayrintilar_kapali">Details ▾</string>
+    <string name="tarih_etiket">Date · %1$s</string>
+    <string name="zaten_kaydettin">You\'ve already saved this</string>
+    <string name="ayni_adla_kayit">You have a %1$s with this title (%2$s)</string>
+    <string name="kayit_kontrol_edilemedi">Couldn\'t check your existing records.</string>
+    <string name="ad_harf_icermeli">The title must contain at least one letter or digit.</string>
+    <string name="kapaksiz_kaydedildi">Item saved, but the cover couldn\'t be saved.</string>
+    <string name="kaydedilemedi">Couldn\'t save. Check the title.</string>
+    <string name="barkod_ipucu">Fit the barcode in the frame\nTap the screen if it\'s blurry</string>
+    <string name="fener">Flashlight</string>
+    <string name="kamera_izni">Barcodes can\'t be scanned without camera permission</string>
+    <string name="kitap_barkodu_degil">This isn\'t a book barcode</string>
+    <string name="kamera_kullanilamiyor">Camera unavailable</string>
+    <string name="bugun_hatirla">Remember today</string>
+    <string name="henuz_kayit_yok">No records yet</string>
+    <string name="widget_ilk">Save the first thing you read or watched with Add</string>
+    <string name="widget_soz_ekle">＋ Add a note</string>
+    <string name="kanal_adi">Reminders</string>
+    <string name="w_ara">Search</string>
+    <string name="w_ekle">Add</string>
+    <string name="w_baska">Another</string>
+    <string name="widget_aciklama">Recall your records and notes, search, or add a new one.</string>
+    <plurals name="kayit_sayisi">
+        <item quantity="one">%d record</item>
+        <item quantity="other">%d records</item>
+    </plurals>
+    <!-- Sıra Veritabani.TURLER ile aynı; veritabanı Türkçe anahtarları saklar. -->
+    <string-array name="turler">
+        <item>Book</item>
+        <item>Movie</item>
+        <item>Series</item>
+        <item>Game</item>
+        <item>Podcast</item>
+        <item>Other</item>
+    </string-array>
+</resources>

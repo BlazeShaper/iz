@@ -1,0 +1,5 @@
+<!-- Android 13+ Ayarlar > Uygulama dili listesinde görünen diller. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="tr" />
+</locale-config>

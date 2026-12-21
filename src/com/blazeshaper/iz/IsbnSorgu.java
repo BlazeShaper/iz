@@ -167,7 +167,7 @@ public final class IsbnSorgu {
             baglanti.setInstanceFollowRedirects(yonlendirme);
             baglanti.setConnectTimeout(8000);
             baglanti.setReadTimeout(8000);
-            baglanti.setRequestProperty("User-Agent", "Iz-Android/0.6 (https://github.com/BlazeShaper/iz)");
+            baglanti.setRequestProperty("User-Agent", "Iz-Android/0.7 (https://github.com/BlazeShaper/iz)");
             int kod = baglanti.getResponseCode();
             if (kod == 404) throw new FileNotFoundException();
             if (kod != 200 || baglanti.getContentLengthLong() > SINIR) throw new IOException();

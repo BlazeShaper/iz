@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -41,12 +40,6 @@ abstract class Arayuz extends Activity {
     private static final DateTimeFormatter GUN = DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ROOT);
     Veritabani db;
 
-    @Override protected void attachBaseContext(Context base) {
-        Configuration dil = new Configuration();
-        dil.setLocale(Locale.forLanguageTag("tr-TR"));
-        super.attachBaseContext(base.createConfigurationContext(dil));
-    }
-
     @Override protected void onCreate(Bundle durum) {
         super.onCreate(durum);
         ZEMIN = getColor(R.color.zemin);
@@ -77,12 +70,18 @@ abstract class Arayuz extends Activity {
         return LocalDate.parse(iso).format(GUN);
     }
 
-    static String turTarih(Icerik i) {
-        return i.tur() + " · " + tarih(i.tarih());
+    /** Veritabanındaki Türkçe tür anahtarını (Kitap, Film…) telefonun dilinde göster. */
+    static String turAdi(Context ctx, String tur) {
+        int sira = java.util.Arrays.asList(Veritabani.TURLER).indexOf(tur);
+        return sira < 0 ? tur : ctx.getResources().getStringArray(R.array.turler)[sira];
     }
 
-    static String bilgi(Icerik i) {
-        return turTarih(i) + (i.puan() > 0 ? " · ★ " + i.puan() + "/5" : "");
+    static String turTarih(Context ctx, Icerik i) {
+        return turAdi(ctx, i.tur()) + " · " + tarih(i.tarih());
+    }
+
+    static String bilgi(Context ctx, Icerik i) {
+        return turTarih(ctx, i) + (i.puan() > 0 ? " · ★ " + i.puan() + "/5" : "");
     }
 
     int dp(int deger) {
@@ -191,7 +190,7 @@ abstract class Arayuz extends Activity {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), KAPAK_SEC);
         } catch (ActivityNotFoundException e) {
-            mesaj("Dosya seçici bulunamadı.");
+            mesaj(getString(R.string.dosya_secici_yok));
         }
     }
 
@@ -206,7 +205,7 @@ abstract class Arayuz extends Activity {
 
     ImageView kapakGorunumu() {
         ImageView gorunum = new ImageView(this);
-        gorunum.setContentDescription("Kapak");
+        gorunum.setContentDescription(getString(R.string.kapak));
         gorunum.setVisibility(View.GONE);
         gorunum.setAdjustViewBounds(true);
         gorunum.setMaxHeight(dp(160));

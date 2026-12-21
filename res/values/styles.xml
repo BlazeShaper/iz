@@ -26,7 +26,6 @@
         <item name="android:textColorPrimary">@color/metin</item>
         <item name="android:textColorSecondary">@color/ikincil</item>
     </style>
-    <string name="widget_aciklama">Kayıtlarını ve sözlerini hatırla, arama yap veya yeni bir kayıt ekle.</string>
 
     <style name="WidgetKart">
         <item name="android:layout_width">match_parent</item>
@@ -48,7 +47,7 @@
     </style>
 
     <style name="WidgetAd" parent="WidgetBilgi">
-        <item name="android:text">Henüz kayıt yok</item>
+        <item name="android:text">@string/henuz_kayit_yok</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/metin</item>
     </style>

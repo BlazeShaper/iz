@@ -19,10 +19,12 @@ public final class VikiSorgu {
 
     /**
      * Önce önek araması (Türkçe harf farkını tanır: "kis uykusu" → "Kış Uykusu (film)"), sonra tam metin
-     * araması; önce Türkçe, sonuç yoksa İngilizce Wikipedia. Sonuçlar türe uygunluğa göre sıralanır.
+     * araması; önce telefonun dilindeki Wikipedia (Türkçe ya da İngilizce), sonuç yoksa öteki.
+     * Sonuçlar türe uygunluğa göre sıralanır.
      */
     public static List<Sonuc> ara(String ad, String tur) throws IOException {
-        for (String dil : new String[]{"tr", "en"}) {
+        boolean turkce = "tr".equals(java.util.Locale.getDefault().getLanguage());
+        for (String dil : turkce ? new String[]{"tr", "en"} : new String[]{"en", "tr"}) {
             List<Sonuc> sonuclar = ara(ad, tur, dil, true);
             if (sonuclar.isEmpty()) sonuclar = ara(ad, tur, dil, false);
             if (!sonuclar.isEmpty()) return sirala(sonuclar, tur);
